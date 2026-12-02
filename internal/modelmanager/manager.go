@@ -244,11 +244,20 @@ func LlamaRuntimeBase(cfg config.Config) string {
 	return filepath.Clean(filepath.Join(filepath.Clean(cfg.Inference.WhisperRuntimePath), "..", "llama.cpp"))
 }
 
+// llamaRuntimeInstallBase keeps the CPU/Vulkan card locations stable when the
+// selected runtime changes. LlamaRuntimeBase must still return the configured
+// location unchanged: that is the directory the summarizer actually loads.
+func llamaRuntimeInstallBase(cfg config.Config) string {
+	base := LlamaRuntimeBase(cfg)
+	name := filepath.Base(base)
+	return filepath.Join(filepath.Dir(base), strings.TrimSuffix(name, "-vulkan"))
+}
+
 // LlamaVulkanRuntimeBase is the directory of the GPU build for the platforms
 // that ship one. macOS has no Vulkan build: Metal is part of the regular
 // runtime there.
 func LlamaVulkanRuntimeBase(cfg config.Config) string {
-	base := LlamaRuntimeBase(cfg)
+	base := llamaRuntimeInstallBase(cfg)
 	return filepath.Join(filepath.Dir(base), filepath.Base(base)+"-vulkan")
 }
 
@@ -267,7 +276,7 @@ func llamaRuntimeSpec(cfg config.Config) Spec {
 	const tag = "b11696"
 	// root is the directory the card applies and base is the platform
 	// subdirectory the archive is extracted into.
-	root := LlamaRuntimeBase(cfg)
+	root := llamaRuntimeInstallBase(cfg)
 	base := filepath.Join(root, runtime.GOOS+"-"+runtime.GOARCH)
 	type asset struct {
 		name, archive, prefix, runtimeFile, sha string

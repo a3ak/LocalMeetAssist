@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "audit_date": "2026-12-02",
-  "started_at_utc": "2026-12-02T13:41:26.077985+00:00",
-  "finished_at_utc": "2026-12-02T13:41:33.383182+00:00",
+  "started_at_utc": "2026-12-02T14:09:21.966595+00:00",
+  "finished_at_utc": "2026-12-02T14:09:27.369896+00:00",
   "sources": [
     {
       "path": "internal/config/config.go",
@@ -10,7 +10,7 @@
     },
     {
       "path": "internal/modelmanager/manager.go",
-      "sha256": "434247e2144f7d1baecc8828b10e43de4a95c136dd77cbe855150394686799b7"
+      "sha256": "f61e2df69132f83ec4a6edf697ffd0faaf67d861ae4ef6102ded0101c06ce640"
     },
     {
       "path": "config.example.toml",
@@ -51,7 +51,7 @@
       "curl_exit_code": 60,
       "error_category": "tls_error",
       "error": "tls_error: curl exit 60",
-      "elapsed_seconds": 0.129
+      "elapsed_seconds": 0.151
     },
     {
       "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-macos-arm64.tar.gz",
@@ -68,7 +68,7 @@
       "curl_exit_code": 60,
       "error_category": "tls_error",
       "error": "tls_error: curl exit 60",
-      "elapsed_seconds": 0.119
+      "elapsed_seconds": 0.149
     },
     {
       "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
@@ -85,7 +85,7 @@
       "curl_exit_code": 60,
       "error_category": "tls_error",
       "error": "tls_error: curl exit 60",
-      "elapsed_seconds": 0.117
+      "elapsed_seconds": 0.127
     }
   ],
   "verdict_counts": {
@@ -107,7 +107,7 @@
       "notes": [
         "Shipped configurable default; not a current model-manager card."
       ],
-      "checked_at_utc": "2026-12-02T13:41:26.099855+00:00",
+      "checked_at_utc": "2026-12-02T14:09:21.969480+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -131,7 +131,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.477,
+          "elapsed_seconds": 0.442,
           "attempt": 1
         },
         {
@@ -152,7 +152,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.409,
+          "elapsed_seconds": 0.403,
           "attempt": 1
         }
       ]
@@ -167,10 +167,10 @@
         "all"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:413"
+        "internal/modelmanager/manager.go:422"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.099980+00:00",
+      "checked_at_utc": "2026-12-02T14:09:21.969675+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -194,7 +194,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.486,
+          "elapsed_seconds": 0.435,
           "attempt": 1
         },
         {
@@ -215,7 +215,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.694,
+          "elapsed_seconds": 0.395,
           "attempt": 1
         }
       ]
@@ -231,11 +231,11 @@
       ],
       "source_references": [
         "internal/config/config.go:514",
-        "internal/modelmanager/manager.go:410",
+        "internal/modelmanager/manager.go:419",
         "config.example.toml:136"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.100050+00:00",
+      "checked_at_utc": "2026-12-02T14:09:21.969821+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -259,7 +259,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.477,
+          "elapsed_seconds": 0.441,
           "attempt": 1
         },
         {
@@ -280,7 +280,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.409,
+          "elapsed_seconds": 0.403,
           "attempt": 1
         }
       ]
@@ -296,11 +296,11 @@
       ],
       "source_references": [
         "internal/config/config.go:508",
-        "internal/modelmanager/manager.go:399",
+        "internal/modelmanager/manager.go:408",
         "config.example.toml:142"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.100114+00:00",
+      "checked_at_utc": "2026-12-02T14:09:21.969882+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -324,7 +324,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.486,
+          "elapsed_seconds": 0.441,
           "attempt": 1
         },
         {
@@ -345,7 +345,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.399,
+          "elapsed_seconds": 0.408,
           "attempt": 1
         }
       ]
@@ -361,11 +361,11 @@
       ],
       "source_references": [
         "internal/config/config.go:506",
-        "internal/modelmanager/manager.go:398",
+        "internal/modelmanager/manager.go:407",
         "config.example.toml:140"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.100157+00:00",
+      "checked_at_utc": "2026-12-02T14:09:21.969954+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -389,7 +389,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.486,
+          "elapsed_seconds": 0.441,
           "attempt": 1
         },
         {
@@ -410,7 +410,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.399,
+          "elapsed_seconds": 0.389,
           "attempt": 1
         }
       ]
@@ -426,11 +426,11 @@
       ],
       "source_references": [
         "internal/config/config.go:504",
-        "internal/modelmanager/manager.go:397",
+        "internal/modelmanager/manager.go:406",
         "config.example.toml:138"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.985528+00:00",
+      "checked_at_utc": "2026-12-02T14:09:22.800395+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -454,7 +454,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.398,
+          "elapsed_seconds": 0.393,
           "attempt": 1
         },
         {
@@ -475,7 +475,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.391,
+          "elapsed_seconds": 0.383,
           "attempt": 1
         }
       ]
@@ -491,11 +491,11 @@
       ],
       "source_references": [
         "internal/config/config.go:497",
-        "internal/modelmanager/manager.go:393",
+        "internal/modelmanager/manager.go:402",
         "config.example.toml:126"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.985707+00:00",
+      "checked_at_utc": "2026-12-02T14:09:22.800474+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -519,7 +519,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.398,
+          "elapsed_seconds": 0.381,
           "attempt": 1
         },
         {
@@ -540,7 +540,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.4,
+          "elapsed_seconds": 0.403,
           "attempt": 1
         }
       ]
@@ -556,11 +556,11 @@
       ],
       "source_references": [
         "internal/config/config.go:495",
-        "internal/modelmanager/manager.go:392",
+        "internal/modelmanager/manager.go:401",
         "config.example.toml:124"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.985770+00:00",
+      "checked_at_utc": "2026-12-02T14:09:22.814373+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -584,7 +584,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.393,
+          "elapsed_seconds": 0.394,
           "attempt": 1
         },
         {
@@ -605,7 +605,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.849,
+          "elapsed_seconds": 0.388,
           "attempt": 1
         }
       ]
@@ -621,11 +621,11 @@
       ],
       "source_references": [
         "internal/config/config.go:499",
-        "internal/modelmanager/manager.go:394",
+        "internal/modelmanager/manager.go:403",
         "config.example.toml:128"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:26.985832+00:00",
+      "checked_at_utc": "2026-12-02T14:09:22.814535+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -649,7 +649,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.393,
+          "elapsed_seconds": 0.394,
           "attempt": 1
         },
         {
@@ -670,7 +670,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.397,
+          "elapsed_seconds": 0.392,
           "attempt": 1
         }
       ]
@@ -686,11 +686,11 @@
       ],
       "source_references": [
         "internal/config/config.go:501",
-        "internal/modelmanager/manager.go:395",
+        "internal/modelmanager/manager.go:404",
         "config.example.toml:130"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:27.281020+00:00",
+      "checked_at_utc": "2026-12-02T14:09:22.818757+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "huggingface.co",
@@ -714,7 +714,7 @@
           "body_bytes_read": 0,
           "content_type": "text/plain; charset=utf-8",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.246,
+          "elapsed_seconds": 0.251,
           "attempt": 1
         },
         {
@@ -735,7 +735,7 @@
           "body_bytes_read": 1,
           "content_type": "text/plain; charset=utf-8",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.258,
+          "elapsed_seconds": 0.25,
           "attempt": 1
         }
       ]
@@ -751,11 +751,11 @@
       ],
       "source_references": [
         "internal/config/config.go:510",
-        "internal/modelmanager/manager.go:405",
+        "internal/modelmanager/manager.go:414",
         "config.example.toml:132"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:27.774645+00:00",
+      "checked_at_utc": "2026-12-02T14:09:23.319709+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -779,7 +779,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.398,
+          "elapsed_seconds": 0.395,
           "attempt": 1
         },
         {
@@ -800,7 +800,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.614,
+          "elapsed_seconds": 0.389,
           "attempt": 1
         }
       ]
@@ -816,11 +816,11 @@
       ],
       "source_references": [
         "internal/config/config.go:512",
-        "internal/modelmanager/manager.go:406",
+        "internal/modelmanager/manager.go:415",
         "config.example.toml:134"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:27.775539+00:00",
+      "checked_at_utc": "2026-12-02T14:09:23.575911+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -844,7 +844,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.398,
+          "elapsed_seconds": 0.388,
           "attempt": 1
         },
         {
@@ -865,7 +865,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.401,
+          "elapsed_seconds": 0.403,
           "attempt": 1
         }
       ]
@@ -880,10 +880,10 @@
         "all"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:404"
+        "internal/modelmanager/manager.go:413"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:27.783693+00:00",
+      "checked_at_utc": "2026-12-02T14:09:23.584537+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -907,7 +907,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.389,
+          "elapsed_seconds": 0.387,
           "attempt": 1
         },
         {
@@ -928,7 +928,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.401,
+          "elapsed_seconds": 0.396,
           "attempt": 1
         }
       ]
@@ -943,10 +943,10 @@
         "all"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:403"
+        "internal/modelmanager/manager.go:412"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:27.785668+00:00",
+      "checked_at_utc": "2026-12-02T14:09:23.596841+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "us.aws.cdn.hf.co",
@@ -991,7 +991,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.405,
+          "elapsed_seconds": 0.436,
           "attempt": 1
         }
       ]
@@ -1026,7 +1026,7 @@
         "NuGet entry: runtimes/win-x64/native/onnxruntime.dll",
         "NuGet entry: runtimes/win-arm64/native/onnxruntime.dll"
       ],
-      "checked_at_utc": "2026-12-02T13:41:28.227427+00:00",
+      "checked_at_utc": "2026-12-02T14:09:23.600465+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "api.nuget.org",
@@ -1044,7 +1044,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.309,
+          "elapsed_seconds": 0.298,
           "attempt": 1
         },
         {
@@ -1059,7 +1059,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.539,
+          "elapsed_seconds": 0.277,
           "attempt": 1
         }
       ]
@@ -1074,10 +1074,10 @@
         "darwin/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:279"
+        "internal/modelmanager/manager.go:288"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:28.573907+00:00",
+      "checked_at_utc": "2026-12-02T14:09:24.103306+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1101,7 +1101,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.565,
+          "elapsed_seconds": 0.336,
           "attempt": 1
         },
         {
@@ -1122,7 +1122,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.318,
+          "elapsed_seconds": 1.378,
           "attempt": 1
         }
       ]
@@ -1137,10 +1137,10 @@
         "darwin/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:278"
+        "internal/modelmanager/manager.go:287"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:28.574038+00:00",
+      "checked_at_utc": "2026-12-02T14:09:24.174654+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1164,7 +1164,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.68,
+          "elapsed_seconds": 0.35,
           "attempt": 1
         },
         {
@@ -1185,7 +1185,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.308,
+          "elapsed_seconds": 0.352,
           "attempt": 1
         }
       ]
@@ -1200,10 +1200,10 @@
         "linux/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:281"
+        "internal/modelmanager/manager.go:290"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:28.577976+00:00",
+      "checked_at_utc": "2026-12-02T14:09:24.366879+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1227,7 +1227,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.644,
+          "elapsed_seconds": 0.366,
           "attempt": 1
         },
         {
@@ -1248,7 +1248,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.616,
+          "elapsed_seconds": 0.395,
           "attempt": 1
         }
       ]
@@ -1263,10 +1263,10 @@
         "linux/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:312"
+        "internal/modelmanager/manager.go:321"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:28.787803+00:00",
+      "checked_at_utc": "2026-12-02T14:09:24.367126+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1290,7 +1290,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.716,
+          "elapsed_seconds": 0.373,
           "attempt": 1
         },
         {
@@ -1311,7 +1311,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.373,
+          "elapsed_seconds": 0.342,
           "attempt": 1
         }
       ]
@@ -1326,10 +1326,10 @@
         "linux/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:311"
+        "internal/modelmanager/manager.go:320"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:29.075568+00:00",
+      "checked_at_utc": "2026-12-02T14:09:24.421751+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1353,7 +1353,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.628,
+          "elapsed_seconds": 0.343,
           "attempt": 1
         },
         {
@@ -1374,7 +1374,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.306,
+          "elapsed_seconds": 0.389,
           "attempt": 1
         }
       ]
@@ -1389,10 +1389,10 @@
         "linux/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:280"
+        "internal/modelmanager/manager.go:289"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:29.456652+00:00",
+      "checked_at_utc": "2026-12-02T14:09:24.876908+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1416,7 +1416,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.616,
+          "elapsed_seconds": 0.331,
           "attempt": 1
         },
         {
@@ -1437,7 +1437,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.359,
+          "elapsed_seconds": 0.349,
           "attempt": 1
         }
       ]
@@ -1452,10 +1452,10 @@
         "windows/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:284"
+        "internal/modelmanager/manager.go:293"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:29.562404+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.082537+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1479,7 +1479,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.776,
+          "elapsed_seconds": 0.332,
           "attempt": 1
         },
         {
@@ -1500,7 +1500,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.315,
+          "elapsed_seconds": 0.327,
           "attempt": 1
         }
       ]
@@ -1515,10 +1515,10 @@
         "windows/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:283"
+        "internal/modelmanager/manager.go:292"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:29.838186+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.127634+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1542,7 +1542,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.63,
+          "elapsed_seconds": 0.702,
           "attempt": 1
         },
         {
@@ -1563,7 +1563,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.414,
+          "elapsed_seconds": 0.338,
           "attempt": 1
         }
       ]
@@ -1578,10 +1578,10 @@
         "windows/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:314"
+        "internal/modelmanager/manager.go:323"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:29.877445+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.153850+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1605,7 +1605,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.854,
+          "elapsed_seconds": 0.355,
           "attempt": 1
         },
         {
@@ -1626,7 +1626,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.291,
+          "elapsed_seconds": 0.339,
           "attempt": 1
         }
       ]
@@ -1641,10 +1641,10 @@
         "windows/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:313"
+        "internal/modelmanager/manager.go:322"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:30.009096+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.557684+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1668,7 +1668,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.626,
+          "elapsed_seconds": 0.35,
           "attempt": 1
         },
         {
@@ -1689,7 +1689,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.353,
+          "elapsed_seconds": 0.347,
           "attempt": 1
         }
       ]
@@ -1705,11 +1705,11 @@
         "darwin/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:337",
-        "internal/modelmanager/manager.go:338"
+        "internal/modelmanager/manager.go:346",
+        "internal/modelmanager/manager.go:347"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:30.431131+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.741802+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1733,7 +1733,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.645,
+          "elapsed_seconds": 0.319,
           "attempt": 1
         },
         {
@@ -1754,7 +1754,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.349,
+          "elapsed_seconds": 0.325,
           "attempt": 1
         }
       ]
@@ -1769,10 +1769,10 @@
         "linux/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:340"
+        "internal/modelmanager/manager.go:349"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:30.653880+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.817300+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1796,7 +1796,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 1.628,
+          "elapsed_seconds": 0.324,
           "attempt": 1
         },
         {
@@ -1817,7 +1817,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.329,
+          "elapsed_seconds": 0.29,
           "attempt": 1
         }
       ]
@@ -1832,10 +1832,10 @@
         "linux/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:339"
+        "internal/modelmanager/manager.go:348"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:30.882739+00:00",
+      "checked_at_utc": "2026-12-02T14:09:25.848191+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1859,7 +1859,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.551,
+          "elapsed_seconds": 0.335,
           "attempt": 1
         },
         {
@@ -1880,7 +1880,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.318,
+          "elapsed_seconds": 0.328,
           "attempt": 1
         }
       ]
@@ -1895,10 +1895,10 @@
         "windows/arm64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:342"
+        "internal/modelmanager/manager.go:351"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:30.987710+00:00",
+      "checked_at_utc": "2026-12-02T14:09:26.168196+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1922,7 +1922,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 1.606,
+          "elapsed_seconds": 0.301,
           "attempt": 1
         },
         {
@@ -1943,7 +1943,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.422,
+          "elapsed_seconds": 0.343,
           "attempt": 1
         }
       ]
@@ -1958,10 +1958,10 @@
         "windows/amd64"
       ],
       "source_references": [
-        "internal/modelmanager/manager.go:341"
+        "internal/modelmanager/manager.go:350"
       ],
       "notes": [],
-      "checked_at_utc": "2026-12-02T13:41:31.021870+00:00",
+      "checked_at_utc": "2026-12-02T14:09:26.255081+00:00",
       "verdict": "available",
       "http_status": 206,
       "resolved_location_host": "release-assets.githubusercontent.com",
@@ -1985,7 +1985,7 @@
           "body_bytes_read": 0,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.716,
+          "elapsed_seconds": 0.349,
           "attempt": 1
         },
         {
@@ -2006,7 +2006,7 @@
           "body_bytes_read": 1,
           "content_type": "application/octet-stream",
           "curl_exit_code": 0,
-          "elapsed_seconds": 0.362,
+          "elapsed_seconds": 0.338,
           "attempt": 1
         }
       ]
