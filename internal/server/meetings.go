@@ -149,7 +149,7 @@ func (s *Server) meetingCRUD(w http.ResponseWriter, r *http.Request, uid string)
 		arts, _ := s.liveArtifacts(uid)
 		speakers, _ := s.store.Speakers(uid)
 		jobs, _ := s.store.Jobs(uid)
-		writeJSON(w, 200, map[string]any{"meeting": m, "artifacts": arts, "speakers": speakers, "jobs": jobs, "processing_active": s.pipeline.IsRunning(uid)})
+		writeJSON(w, 200, map[string]any{"meeting": m, "artifacts": arts, "speakers": speakers, "jobs": jobs, "processing_active": s.pipeline.IsRunning(uid), "recording_active": s.recorder.Active(uid)})
 	case http.MethodPatch:
 		var p model.MeetingPatch
 		if err := decodeJSON(r, &p); err != nil {

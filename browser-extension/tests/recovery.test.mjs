@@ -57,12 +57,22 @@ test('F5 of a restored page cannot adopt control; explicit selection of it can',
   assert.equal(ctx.app.publicStatus().controller.id,88);assert.equal(ctx.app.publicStatus().switchAt,null);
   await advance(ctx,65000);assert.equal(commands(ctx).length,0);
 });
-test('a fresh same-GLOB page adopts restored recording immediately while old duplicates remain stale',async()=>{
+test('a fresh same-room page adopts restored recording immediately while old duplicates remain stale',async()=>{
   const ctx=await restarted(await started(),{detectionDelaySeconds:3});await handshake(ctx,config(),recorded);
   const next=url+'?fresh';ctx.api.tabs.push({id:89,url:next});await ctx.app.tabEvent({kind:'created',id:89,url:next,at:ctx.app.now()});
   assert.equal(ctx.app.publicStatus().controller.id,89);assert.equal(ctx.app.publicStatus().switchAt,null);
-  assert.equal(ctx.app.publicStatus().notice,'Запись продолжена: новая вкладка по тому же GLOB открыта повторно.');
+  assert.equal(ctx.app.publicStatus().notice,'Запись продолжена: повторно открыта та же комната встречи.');
   assert.equal(ctx.app.publicStatus().origin.url,url);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);
+});
+test('a fresh different same-GLOB room after restart ends the recovered recording instead of adopting it',async()=>{
+  const ctx=await restarted(await started());await handshake(ctx,config(),recorded);
+  const next='https://meet.google.com/another-room';ctx.api.tabs.push({id:89,url:next});
+  await ctx.app.tabEvent({kind:'created',id:89,url:next,at:ctx.app.now()});
+  assert.equal(ctx.app.publicStatus().controller,null);assert.equal(ctx.app.control.data.pageChange.id,89);
+  await ctx.app.snapshot();await ctx.timers.advance(3000);
+  assert.equal(commands(ctx).length,1);assert(commands(ctx)[0].urls.includes(core.CONTROL_URLS.stop));
+  ctx.socket.message(serverState({state:'idle',owner:false,recording_active:false,recording_revision:8}));await settle();
+  assert.equal(ctx.app.control.data.candidate.id,89);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[next]);
 });
 test('restored recording can link a nonmatching active tab and keeps original source through navigation',async()=>{
   const ctx=await restarted(await started(),{tabs:[{id:99,url:'https://docs.example/',active:true}]});await handshake(ctx,config(),recorded);

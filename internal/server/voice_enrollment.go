@@ -27,11 +27,40 @@ type diarizationArtifact struct {
 // voiceEnrollmentSummary is returned to the UI. Reason and Warnings are stable
 // codes translated by the Web UI.
 type voiceEnrollmentSummary struct {
-	Added    int      `json:"added,omitempty"`
-	Replaced int      `json:"replaced,omitempty"`
-	Skipped  bool     `json:"skipped,omitempty"`
-	Reason   string   `json:"reason,omitempty"`
-	Warnings []string `json:"warnings,omitempty"`
+	Added          int                            `json:"added,omitempty"`
+	Replaced       int                            `json:"replaced,omitempty"`
+	Skipped        bool                           `json:"skipped,omitempty"`
+	Reason         string                         `json:"reason,omitempty"`
+	Warnings       []string                       `json:"warnings,omitempty"`
+	WarningDetails []voiceEnrollmentWarningDetail `json:"warning_details,omitempty"`
+}
+
+// voiceEnrollmentWarningDetail adds speaker context without changing the legacy
+// warning codes. Meeting-wide warnings, such as unavailable audio, have no detail.
+type voiceEnrollmentWarningDetail struct {
+	SpeakerID   string `json:"speaker_id"`
+	SpeakerName string `json:"speaker_name"`
+	Code        string `json:"code"`
+}
+
+func (summary *voiceEnrollmentSummary) addSpeakerWarnings(speaker model.Speaker, codes ...string) {
+	for _, code := range codes {
+		summary.Warnings = append(summary.Warnings, code)
+		if code == voice.WarnAudioUnavailable {
+			continue
+		}
+		detail := voiceEnrollmentWarningDetail{SpeakerID: speaker.ID, SpeakerName: strings.TrimSpace(speaker.DisplayName), Code: code}
+		duplicate := false
+		for _, existing := range summary.WarningDetails {
+			if existing == detail {
+				duplicate = true
+				break
+			}
+		}
+		if !duplicate {
+			summary.WarningDetails = append(summary.WarningDetails, detail)
+		}
+	}
 }
 
 type voiceEnrollmentResult struct {
@@ -103,6 +132,8 @@ func (s *Server) enrollSpeakers(ctx context.Context, meeting model.Meeting, segm
 			Turns:            diarization.Turns,
 			Segments:         segments,
 		})
+		// Even a failed enrollment can return warnings collected before the error.
+		result.Summary.addSpeakerWarnings(*speaker, enrolled.Warnings...)
 		if errors.Is(err, voice.ErrAudioUnavailable) {
 			result.Summary.Skipped = true
 			result.Summary.Reason = "audio_archived"
@@ -110,14 +141,13 @@ func (s *Server) enrollSpeakers(ctx context.Context, meeting model.Meeting, segm
 			break
 		}
 		if err != nil {
-			result.Summary.Warnings = append(result.Summary.Warnings, "enrollment_failed")
+			result.Summary.addSpeakerWarnings(*speaker, "enrollment_failed")
 			s.logger.Printf("voice enrollment failed meeting_uid=%s speaker=%s error=%v", meeting.UID, speaker.ID, err)
 			continue
 		}
 		result.Added += enrolled.Added
 		result.Summary.Added += enrolled.Added
 		result.Summary.Replaced += enrolled.Replaced
-		result.Summary.Warnings = append(result.Summary.Warnings, enrolled.Warnings...)
 		if enrolled.PersonID != "" {
 			speaker.PersonID = enrolled.PersonID
 			speaker.NameSource = "manual"
@@ -125,6 +155,7 @@ func (s *Server) enrollSpeakers(ctx context.Context, meeting model.Meeting, segm
 			speaker.MatchCandidates = nil
 		}
 		if saveErr := s.store.SaveSpeaker(*speaker); saveErr != nil {
+			result.Summary.addSpeakerWarnings(*speaker, "enrollment_failed")
 			s.logger.Printf("voice enrollment: save speaker meeting_uid=%s speaker=%s error=%v", meeting.UID, speaker.ID, saveErr)
 			continue
 		}
@@ -188,19 +219,30 @@ func (s *Server) voiceAudioPath(meeting model.Meeting, source string) (string, e
 }
 
 func voiceEnrollmentJobMessage(summary voiceEnrollmentSummary) string {
+	var messages []string
 	if summary.Skipped {
 		switch summary.Reason {
 		case "audio_archived":
-			return "audio is archived; voice enrollment is unavailable"
+			messages = append(messages, "audio is archived; voice enrollment is unavailable")
 		case "disabled":
-			return "speaker memory is disabled"
+			messages = append(messages, "speaker memory is disabled")
 		case "no_diarization":
-			return "no diarization result; enrollment is unavailable"
+			messages = append(messages, "no diarization result; enrollment is unavailable")
 		case "":
-			return ""
 		default:
-			return summary.Reason
+			messages = append(messages, summary.Reason)
 		}
 	}
-	return strings.Join(summary.Warnings, ", ")
+	detailedCodes := make(map[string]bool, len(summary.WarningDetails))
+	for _, detail := range summary.WarningDetails {
+		messages = append(messages, detail.Code+" (speaker: "+speakerDiagnosticLabel(detail.SpeakerID, detail.SpeakerName)+")")
+		detailedCodes[detail.Code] = true
+	}
+	for _, code := range summary.Warnings {
+		if detailedCodes[code] || (summary.Skipped && summary.Reason == "audio_archived" && code == voice.WarnAudioUnavailable) {
+			continue
+		}
+		messages = append(messages, code)
+	}
+	return strings.Join(messages, ", ")
 }

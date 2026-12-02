@@ -184,6 +184,8 @@ main{padding:10px}
 .speaker-info{min-width:0}
 .speaker-name{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .speaker-name input{min-width:220px}
+.speaker.speaker-has-warning{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.speaker-save-warning{margin:0;max-width:320px;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .speaker-voice{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
 .voice-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--surface);color:var(--muted);border:1px solid var(--line)}
 .voice-badge.auto{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}

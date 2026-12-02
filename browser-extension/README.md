@@ -1,4 +1,4 @@
-# LocalMeetAssist Browser Extensions 0.1.4
+# LocalMeetAssist Browser Extensions 0.1.5
 
 Расширения Chrome/Edge и Firefox для локального LocalMeetAssist. Одна кодовая база WebExtensions,
 две сборки Manifest V3, готовые файлы установки и проект для GitHub. Расширение не записывает аудио.
@@ -29,7 +29,7 @@ Node.js для установки не нужен.
 - Ожидание переключения на 60 секунд с обновляемым отсчётом.
 - После полного перезапуска браузера: восстановление той же записи через ожидание управления 60 с, если сервер ещё сохраняет её и владельца.
 - Потеря плагина: сервер останавливает браузерную запись через своё окно; ручные записи продолжаются.
-- Новая страница того же GLOB до истечения задержки остановки продолжает ту же запись.
+- Повторно открытая та же комната до истечения задержки остановки продолжает запись; другой endpoint под тем же GLOB создаёт отдельную встречу.
 - Старые дубликаты не подхватывают управление. F5 сохраняет состояние; новый URL — новый вариант.
 - Отказ исключает текущие открытые варианты, новая страница снова вызывает вопрос после задержки.
 - Завершение записи в приложении или плагине делает текущие подходящие страницы устаревшими.
@@ -56,9 +56,9 @@ npm run package
 
 Последняя команда делает все проверки и создаёт:
 
-- `artifacts/localmeetassist-chrome-0.1.4.zip`;
-- `artifacts/localmeetassist-firefox-0.1.4.zip`;
-- `artifacts/LocalMeetAssist_Browser_Extensions_0.1.4.zip`.
+- `artifacts/localmeetassist-chrome-0.1.5.zip`;
+- `artifacts/localmeetassist-firefox-0.1.5.zip`;
+- `artifacts/LocalMeetAssist_Browser_Extensions_0.1.5.zip`.
 
 В общем ZIP: `src/`, `dist/chrome`, `dist/firefox`, browser ZIP в `packages/`, manifests, tests, scripts, docs,
 MIT LICENSE и GitHub Actions. Реальные токены, `.git`, `node_modules`, `artifacts` туда не попадают.
@@ -72,7 +72,7 @@ MIT LICENSE и GitHub Actions. Реальные токены, `.git`, `node_modu
 ```sh
 git init
 git add .
-git commit -m "LocalMeetAssist browser extensions 0.1.4"
+git commit -m "LocalMeetAssist browser extensions 0.1.5"
 git branch -M main
 git remote add origin <URL_ВАШЕГО_РЕПОЗИТОРИЯ>
 git push -u origin main
@@ -90,7 +90,7 @@ CI проверяет проект и сохраняет ZIP; автоматич
 
 ## English
 
-LocalMeetAssist 0.1.4 companion extensions for Chrome/Edge and Firefox. Shared dependency-free WebExtensions
+LocalMeetAssist 0.1.5 companion extensions for Chrome/Edge and Firefox. Shared dependency-free WebExtensions
 codebase, separate MV3 builds. Requires published server specification 1.0 (wire protocol 1); see `docs/SERVER_CHANGES.md`.
 Manual start/stop use reserved URLs in authenticated `tabs` messages. The server publishes global recording state;
 the extension tracks fresh meeting pages, a controlling tab and a 60-second transfer window. It never captures audio.

@@ -59,6 +59,19 @@ type speakerCreate struct {
 	Source      string `json:"source"`
 }
 
+// speakerDiagnosticLabel always retains the stable ID, including when names
+// are shared by several speakers or a requested rename has not been saved yet.
+func speakerDiagnosticLabel(id, name string) string {
+	if id == "" {
+		id = "<empty>"
+	}
+	name = strings.TrimSpace(name)
+	if name == "" || name == id {
+		return id
+	}
+	return id + " — " + name
+}
+
 // updateSpeakers applies names, fragment moves and merges atomically.
 func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid string) {
 	if s.pipeline.IsRunning(uid) {
@@ -90,6 +103,18 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 		byID[speaker.ID] = speaker
 		oldNames[speaker.ID] = speaker.DisplayName
 	}
+	// Keep the original English reason intact so clients can still translate it,
+	// and append speaker context to the existing {error: string} response.
+	speakerLabel := func(id string) string {
+		name := byID[id].DisplayName
+		if requested := strings.TrimSpace(req.Names[id]); requested != "" {
+			name = requested
+		}
+		return speakerDiagnosticLabel(id, name)
+	}
+	writeSpeakerError := func(reason string, context ...string) {
+		writeError(w, http.StatusBadRequest, reason+" ("+strings.Join(context, "; ")+")")
+	}
 	// Источники встречи: новый спикер живёт в том же потоке, что и фрагменты,
 	// которые в него переносят, иначе перенос был бы запрещён.
 	sources := make(map[string]bool, 2)
@@ -116,11 +141,11 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 		}
 		id := strings.TrimSpace(item.ID)
 		if id == "" || len(id) > 64 || strings.ContainsAny(id, "/\\: \t\n") {
-			writeError(w, http.StatusBadRequest, "invalid new speaker id")
+			writeSpeakerError("invalid new speaker id", "speaker: "+speakerDiagnosticLabel(id, item.DisplayName))
 			return
 		}
 		if _, exists := byID[id]; exists {
-			writeError(w, http.StatusBadRequest, "speaker already exists: "+id)
+			writeSpeakerError("speaker already exists: "+id, "speaker: "+speakerLabel(id))
 			return
 		}
 		source := strings.TrimSpace(item.Source)
@@ -128,7 +153,7 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 			source = defaultSource
 		}
 		if !sources[source] {
-			writeError(w, http.StatusBadRequest, "unknown speaker source: "+source)
+			writeSpeakerError("unknown speaker source: "+source, "speaker: "+speakerDiagnosticLabel(id, item.DisplayName))
 			return
 		}
 		name := strings.TrimSpace(item.DisplayName)
@@ -156,15 +181,15 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 		left, leftOK := byID[from]
 		right, rightOK := byID[into]
 		if !leftOK || !rightOK {
-			writeError(w, http.StatusBadRequest, "unknown speaker in the merge operation")
+			writeSpeakerError("unknown speaker in the merge operation", "from speaker: "+speakerLabel(from), "into speaker: "+speakerLabel(into))
 			return
 		}
 		if left.Source != right.Source {
-			writeError(w, http.StatusBadRequest, "microphone and system streams cannot be merged")
+			writeSpeakerError("microphone and system streams cannot be merged", "from speaker: "+speakerLabel(from), "into speaker: "+speakerLabel(into))
 			return
 		}
 		if _, err := resolveMerge(from); err != nil {
-			writeError(w, http.StatusBadRequest, err.Error())
+			writeSpeakerError(err.Error(), "from speaker: "+speakerLabel(from), "into speaker: "+speakerLabel(into))
 			return
 		}
 	}
@@ -187,11 +212,11 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 		index, ok := segmentIndex[fragmentID]
 		target, targetOK := byID[targetID]
 		if !ok || !targetOK {
-			writeError(w, http.StatusBadRequest, "unknown fragment or target speaker")
+			writeSpeakerError("unknown fragment or target speaker", "fragment: "+fragmentID, "into speaker: "+speakerLabel(targetID))
 			return
 		}
 		if source := byID[segments[index].SpeakerID]; source.Source != "" && source.Source != target.Source {
-			writeError(w, http.StatusBadRequest, "fragments cannot be moved between microphone and system streams")
+			writeSpeakerError("fragments cannot be moved between microphone and system streams", "fragment: "+fragmentID, "from speaker: "+speakerLabel(segments[index].SpeakerID), "into speaker: "+speakerLabel(targetID))
 			return
 		}
 		segments[index].SpeakerID = targetID
@@ -199,12 +224,12 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 	for id, name := range req.Names {
 		speaker, ok := byID[id]
 		if !ok {
-			writeError(w, http.StatusBadRequest, "unknown speaker: "+id)
+			writeSpeakerError("unknown speaker: "+id, "speaker: "+speakerLabel(id))
 			return
 		}
 		name = strings.TrimSpace(name)
 		if name == "" {
-			writeError(w, http.StatusBadRequest, "the speaker name cannot be empty")
+			writeSpeakerError("the speaker name cannot be empty", "speaker: "+speakerLabel(id))
 			return
 		}
 		speaker.DisplayName = name
@@ -214,20 +239,20 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 	// rebuilt speaker keeps the chosen link instead of the old automatic one.
 	for id := range req.PersonIDs {
 		if _, ok := byID[id]; !ok {
-			writeError(w, http.StatusBadRequest, "unknown speaker: "+id)
+			writeSpeakerError("unknown speaker: "+id, "speaker: "+speakerLabel(id))
 			return
 		}
 	}
 	for _, id := range req.Confirm {
 		if _, ok := byID[id]; !ok {
-			writeError(w, http.StatusBadRequest, "unknown speaker: "+id)
+			writeSpeakerError("unknown speaker: "+id, "speaker: "+speakerLabel(id))
 			return
 		}
 	}
 	for _, id := range req.Reject {
 		speaker, ok := byID[id]
 		if !ok {
-			writeError(w, http.StatusBadRequest, "unknown speaker: "+id)
+			writeSpeakerError("unknown speaker: "+id, "speaker: "+speakerLabel(id))
 			return
 		}
 		speaker.PersonID = ""
@@ -242,7 +267,7 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 	for id, personID := range req.PersonIDs {
 		person, err := s.store.Person(personID)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "unknown person for speaker: "+id)
+			writeSpeakerError("unknown person for speaker: "+id, "speaker: "+speakerLabel(id))
 			return
 		}
 		speaker := byID[id]

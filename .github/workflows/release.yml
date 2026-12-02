@@ -32,6 +32,22 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Регрессионные тесты Go
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          go test ./...
+          go vet ./...
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Регрессионные тесты интерфейса
+        run: |
+          node --check internal/server/web/app.js
+          node --test internal/server/*_test.mjs
+
       - name: Собрать .app и .dmg
         shell: bash
         env:
@@ -99,6 +115,13 @@ jobs:
             done
           fi
           gcc --version | head -1
+
+      - name: Регрессионные тесты Go
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          go test ./...
+          go vet ./...
 
       - name: Собрать и упаковать
         shell: bash
@@ -185,6 +208,12 @@ jobs:
           cp browser-extension/artifacts/localmeetassist-*.zip dist/
           ls -lh dist
 
+      - name: Контрольные суммы пакетов
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum *.tar.gz *.zip *.dmg *.deb *.rpm > SHA256SUMS)
+
       - name: Опубликовать релиз
         shell: bash
         env:
@@ -203,5 +232,5 @@ jobs:
           gh release create "$tag" \
             --title "LocalMeetAssist ${version}" \
             --generate-notes \
-            dist/*.tar.gz dist/*.zip dist/*.dmg dist/*.deb dist/*.rpm \
-          || gh release upload "$tag" dist/*.tar.gz dist/*.zip dist/*.dmg dist/*.deb dist/*.rpm --clobber
+            dist/*.tar.gz dist/*.zip dist/*.dmg dist/*.deb dist/*.rpm dist/SHA256SUMS \
+          || gh release upload "$tag" dist/*.tar.gz dist/*.zip dist/*.dmg dist/*.deb dist/*.rpm dist/SHA256SUMS --clobber

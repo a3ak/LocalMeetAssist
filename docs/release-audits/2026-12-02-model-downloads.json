@@ -1,0 +1,2015 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-02",
+  "started_at_utc": "2026-12-02T13:41:26.077985+00:00",
+  "finished_at_utc": "2026-12-02T13:41:33.383182+00:00",
+  "sources": [
+    {
+      "path": "internal/config/config.go",
+      "sha256": "199b06170d9e1fea68c94dfde8174140333a60ff28cc370a7c32d0c74f9a671b"
+    },
+    {
+      "path": "internal/modelmanager/manager.go",
+      "sha256": "434247e2144f7d1baecc8828b10e43de4a95c136dd77cbe855150394686799b7"
+    },
+    {
+      "path": "config.example.toml",
+      "sha256": "44ab8285c30a3e6f7aae2d6e8db909d34a7e4988dd5d3a1648aa8d9619d0dc29"
+    }
+  ],
+  "method": {
+    "user_agent": "LocalMeetAssist-release-link-audit/1.0",
+    "methods": [
+      "HEAD",
+      "GET"
+    ],
+    "range": "bytes=0-0",
+    "max_get_body_bytes": 65536,
+    "follow_redirects": true,
+    "verify_tls": true,
+    "timeout_seconds": 20,
+    "max_attempts_per_method": 3,
+    "workers": 5,
+    "signed_redirect_urls_recorded": false,
+    "http_backend": "/usr/bin/curl",
+    "environment_proxy_used": false,
+    "curl_version": "curl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0"
+  },
+  "environment_checks_using_default_proxy": [
+    {
+      "source_url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+      "method": "HEAD",
+      "range": null,
+      "redirect_chain": [],
+      "http_status": null,
+      "resolved_location_host": "api.nuget.org",
+      "content_length": null,
+      "content_range": null,
+      "total_size_bytes": null,
+      "body_bytes_read": 0,
+      "content_type": null,
+      "curl_exit_code": 60,
+      "error_category": "tls_error",
+      "error": "tls_error: curl exit 60",
+      "elapsed_seconds": 0.129
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-macos-arm64.tar.gz",
+      "method": "HEAD",
+      "range": null,
+      "redirect_chain": [],
+      "http_status": null,
+      "resolved_location_host": "github.com",
+      "content_length": null,
+      "content_range": null,
+      "total_size_bytes": null,
+      "body_bytes_read": 0,
+      "content_type": null,
+      "curl_exit_code": 60,
+      "error_category": "tls_error",
+      "error": "tls_error: curl exit 60",
+      "elapsed_seconds": 0.119
+    },
+    {
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
+      "method": "HEAD",
+      "range": null,
+      "redirect_chain": [],
+      "http_status": null,
+      "resolved_location_host": "huggingface.co",
+      "content_length": null,
+      "content_range": null,
+      "total_size_bytes": null,
+      "body_bytes_read": 0,
+      "content_type": null,
+      "curl_exit_code": 60,
+      "error_category": "tls_error",
+      "error": "tls_error: curl exit 60",
+      "elapsed_seconds": 0.117
+    }
+  ],
+  "verdict_counts": {
+    "available": 30
+  },
+  "results": [
+    {
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
+      "ids": [
+        "config:WhisperURL"
+      ],
+      "kind": "legacy_model_default",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:502"
+      ],
+      "notes": [
+        "Shipped configurable default; not a current model-manager card."
+      ],
+      "checked_at_utc": "2026-12-02T13:41:26.099855+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 487601967,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 487601967,
+          "content_range": null,
+          "total_size_bytes": 487601967,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.477,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/487601967",
+          "total_size_bytes": 487601967,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.409,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/Wespeaker/wespeaker-voxceleb-campplus/resolve/main/voxceleb_CAM%2B%2B.onnx",
+      "ids": [
+        "diarization-embedding-campplus"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:413"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.099980+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 29292449,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 29292449,
+          "content_range": null,
+          "total_size_bytes": 29292449,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.486,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/29292449",
+          "total_size_bytes": 29292449,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.694,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/main/voxceleb_resnet34_LM.onnx",
+      "ids": [
+        "diarization-embedding-wespeaker"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:514",
+        "internal/modelmanager/manager.go:410",
+        "config.example.toml:136"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.100050+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 26530309,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 26530309,
+          "content_range": null,
+          "total_size_bytes": 26530309,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.477,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/26530309",
+          "total_size_bytes": 26530309,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.409,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin",
+      "ids": [
+        "whisper-large-v3-turbo-q5"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:508",
+        "internal/modelmanager/manager.go:399",
+        "config.example.toml:142"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.100114+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 574041195,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 574041195,
+          "content_range": null,
+          "total_size_bytes": 574041195,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.486,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/574041195",
+          "total_size_bytes": 574041195,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.399,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin",
+      "ids": [
+        "whisper-medium-q5"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:506",
+        "internal/modelmanager/manager.go:398",
+        "config.example.toml:140"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.100157+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 539212467,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 539212467,
+          "content_range": null,
+          "total_size_bytes": 539212467,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.486,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/539212467",
+          "total_size_bytes": 539212467,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.399,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
+      "ids": [
+        "whisper-small-q5"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:504",
+        "internal/modelmanager/manager.go:397",
+        "config.example.toml:138"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.985528+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 190085487,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 190085487,
+          "content_range": null,
+          "total_size_bytes": 190085487,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.398,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/190085487",
+          "total_size_bytes": 190085487,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.391,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_rnnt_decoder.int8.onnx",
+      "ids": [
+        "gigaam-v3-e2e-rnnt-int8:decoder"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:497",
+        "internal/modelmanager/manager.go:393",
+        "config.example.toml:126"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.985707+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 1159170,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1159170,
+          "content_range": null,
+          "total_size_bytes": 1159170,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.398,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/1159170",
+          "total_size_bytes": 1159170,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.4,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_rnnt_encoder.int8.onnx",
+      "ids": [
+        "gigaam-v3-e2e-rnnt-int8:encoder"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:495",
+        "internal/modelmanager/manager.go:392",
+        "config.example.toml:124"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.985770+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 224570477,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 224570477,
+          "content_range": null,
+          "total_size_bytes": 224570477,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.393,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/224570477",
+          "total_size_bytes": 224570477,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.849,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_rnnt_joint.int8.onnx",
+      "ids": [
+        "gigaam-v3-e2e-rnnt-int8:joint"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:499",
+        "internal/modelmanager/manager.go:394",
+        "config.example.toml:128"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:26.985832+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 687791,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 687791,
+          "content_range": null,
+          "total_size_bytes": 687791,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.393,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/687791",
+          "total_size_bytes": 687791,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.397,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/istupakov/gigaam-v3-onnx/resolve/main/v3_e2e_rnnt_vocab.txt",
+      "ids": [
+        "gigaam-v3-e2e-rnnt-int8:vocabulary"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:501",
+        "internal/modelmanager/manager.go:395",
+        "config.example.toml:130"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:27.281020+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "huggingface.co",
+      "total_size_bytes": 13354,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 307,
+              "from_host": "huggingface.co",
+              "to_host": "huggingface.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "huggingface.co",
+          "content_length": 13354,
+          "content_range": null,
+          "total_size_bytes": 13354,
+          "body_bytes_read": 0,
+          "content_type": "text/plain; charset=utf-8",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.246,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 307,
+              "from_host": "huggingface.co",
+              "to_host": "huggingface.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "huggingface.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/13354",
+          "total_size_bytes": 13354,
+          "body_bytes_read": 1,
+          "content_type": "text/plain; charset=utf-8",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.258,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/istupakov/silero-vad-onnx/resolve/main/silero_vad.onnx",
+      "ids": [
+        "silero-vad"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:510",
+        "internal/modelmanager/manager.go:405",
+        "config.example.toml:132"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:27.774645+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 2327524,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 2327524,
+          "content_range": null,
+          "total_size_bytes": 2327524,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.398,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/2327524",
+          "total_size_bytes": 2327524,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.614,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/onnx-community/pyannote-segmentation-3.0/resolve/main/onnx/model.onnx",
+      "ids": [
+        "diarization-segmentation"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/config/config.go:512",
+        "internal/modelmanager/manager.go:406",
+        "config.example.toml:134"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:27.775539+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 5986908,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 5986908,
+          "content_range": null,
+          "total_size_bytes": 5986908,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.398,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/5986908",
+          "total_size_bytes": 5986908,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.401,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf",
+      "ids": [
+        "qwen3-5-4b-q4"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:404"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:27.783693+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 2740937888,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 2740937888,
+          "content_range": null,
+          "total_size_bytes": 2740937888,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.389,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/2740937888",
+          "total_size_bytes": 2740937888,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.401,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf",
+      "ids": [
+        "qwen3-5-9b-q4"
+      ],
+      "kind": "model",
+      "platforms": [
+        "all"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:403"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:27.785668+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "us.aws.cdn.hf.co",
+      "total_size_bytes": 5680522464,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 5680522464,
+          "content_range": null,
+          "total_size_bytes": 5680522464,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.388,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "huggingface.co",
+              "to_host": "us.aws.cdn.hf.co"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "us.aws.cdn.hf.co",
+          "content_length": 1,
+          "content_range": "bytes 0-0/5680522464",
+          "total_size_bytes": 5680522464,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.405,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.23.2/microsoft.ml.onnxruntime.1.23.2.nupkg",
+      "ids": [
+        "onnx-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/amd64",
+        "linux/arm64",
+        "darwin/arm64",
+        "darwin/amd64",
+        "windows/amd64",
+        "windows/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:191",
+        "internal/modelmanager/manager.go:192",
+        "internal/modelmanager/manager.go:193",
+        "internal/modelmanager/manager.go:194",
+        "internal/modelmanager/manager.go:195",
+        "internal/modelmanager/manager.go:196"
+      ],
+      "notes": [
+        "NuGet entry: runtimes/linux-x64/native/libonnxruntime.so",
+        "NuGet entry: runtimes/linux-arm64/native/libonnxruntime.so",
+        "NuGet entry: runtimes/osx-arm64/native/libonnxruntime.dylib",
+        "NuGet entry: runtimes/osx-x64/native/libonnxruntime.dylib",
+        "NuGet entry: runtimes/win-x64/native/onnxruntime.dll",
+        "NuGet entry: runtimes/win-arm64/native/onnxruntime.dll"
+      ],
+      "checked_at_utc": "2026-12-02T13:41:28.227427+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "api.nuget.org",
+      "total_size_bytes": 123371574,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [],
+          "http_status": 200,
+          "resolved_location_host": "api.nuget.org",
+          "content_length": 123371574,
+          "content_range": null,
+          "total_size_bytes": 123371574,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.309,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [],
+          "http_status": 206,
+          "resolved_location_host": "api.nuget.org",
+          "content_length": 1,
+          "content_range": "bytes 0-0/123371574",
+          "total_size_bytes": 123371574,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.539,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-macos-arm64.tar.gz",
+      "ids": [
+        "llama-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "darwin/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:279"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:28.573907+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 12222784,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 12222784,
+          "content_range": null,
+          "total_size_bytes": 12222784,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.565,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/12222784",
+          "total_size_bytes": 12222784,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.318,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-macos-x64.tar.gz",
+      "ids": [
+        "llama-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "darwin/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:278"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:28.574038+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 11704689,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 11704689,
+          "content_range": null,
+          "total_size_bytes": 11704689,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.68,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/11704689",
+          "total_size_bytes": 11704689,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.308,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-ubuntu-arm64.tar.gz",
+      "ids": [
+        "llama-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:281"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:28.577976+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 13935439,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 13935439,
+          "content_range": null,
+          "total_size_bytes": 13935439,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.644,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/13935439",
+          "total_size_bytes": 13935439,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.616,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-ubuntu-vulkan-arm64.tar.gz",
+      "ids": [
+        "llama-vulkan-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:312"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:28.787803+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 24223177,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 24223177,
+          "content_range": null,
+          "total_size_bytes": 24223177,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.716,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/24223177",
+          "total_size_bytes": 24223177,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.373,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-ubuntu-vulkan-x64.tar.gz",
+      "ids": [
+        "llama-vulkan-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:311"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:29.075568+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 30528842,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 30528842,
+          "content_range": null,
+          "total_size_bytes": 30528842,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.628,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/30528842",
+          "total_size_bytes": 30528842,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.306,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-ubuntu-x64.tar.gz",
+      "ids": [
+        "llama-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:280"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:29.456652+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 17883307,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 17883307,
+          "content_range": null,
+          "total_size_bytes": 17883307,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.616,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/17883307",
+          "total_size_bytes": 17883307,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.359,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-win-cpu-arm64.zip",
+      "ids": [
+        "llama-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "windows/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:284"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:29.562404+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 12469399,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 12469399,
+          "content_range": null,
+          "total_size_bytes": 12469399,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.776,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/12469399",
+          "total_size_bytes": 12469399,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.315,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-win-cpu-x64.zip",
+      "ids": [
+        "llama-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "windows/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:283"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:29.838186+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 19575690,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 19575690,
+          "content_range": null,
+          "total_size_bytes": 19575690,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.63,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/19575690",
+          "total_size_bytes": 19575690,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.414,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-win-vulkan-arm64.zip",
+      "ids": [
+        "llama-vulkan-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "windows/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:314"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:29.877445+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 24847712,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 24847712,
+          "content_range": null,
+          "total_size_bytes": 24847712,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.854,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/24847712",
+          "total_size_bytes": 24847712,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.291,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11696/llama-b11696-bin-win-vulkan-x64.zip",
+      "ids": [
+        "llama-vulkan-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "windows/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:313"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:30.009096+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 32220792,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 32220792,
+          "content_range": null,
+          "total_size_bytes": 32220792,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.626,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/32220792",
+          "total_size_bytes": 32220792,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.353,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5130/whisper-b5130-xcframework.zip",
+      "ids": [
+        "whisper-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "darwin/amd64",
+        "darwin/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:337",
+        "internal/modelmanager/manager.go:338"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:30.431131+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 57180543,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 57180543,
+          "content_range": null,
+          "total_size_bytes": 57180543,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.645,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/57180543",
+          "total_size_bytes": 57180543,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.349,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5130/whisper-bin-ubuntu-arm64.tar.gz",
+      "ids": [
+        "whisper-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:340"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:30.653880+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 4605905,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 4605905,
+          "content_range": null,
+          "total_size_bytes": 4605905,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 1.628,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/4605905",
+          "total_size_bytes": 4605905,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.329,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5130/whisper-bin-ubuntu-x64.tar.gz",
+      "ids": [
+        "whisper-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "linux/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:339"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:30.882739+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 9793438,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 9793438,
+          "content_range": null,
+          "total_size_bytes": 9793438,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.551,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/9793438",
+          "total_size_bytes": 9793438,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.318,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5130/whisper-bin-win-cpu-arm64.zip",
+      "ids": [
+        "whisper-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "windows/arm64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:342"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:30.987710+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 4361895,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 4361895,
+          "content_range": null,
+          "total_size_bytes": 4361895,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 1.606,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/4361895",
+          "total_size_bytes": 4361895,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.422,
+          "attempt": 1
+        }
+      ]
+    },
+    {
+      "source_url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5130/whisper-bin-x64.zip",
+      "ids": [
+        "whisper-runtime"
+      ],
+      "kind": "runtime",
+      "platforms": [
+        "windows/amd64"
+      ],
+      "source_references": [
+        "internal/modelmanager/manager.go:341"
+      ],
+      "notes": [],
+      "checked_at_utc": "2026-12-02T13:41:31.021870+00:00",
+      "verdict": "available",
+      "http_status": 206,
+      "resolved_location_host": "release-assets.githubusercontent.com",
+      "total_size_bytes": 8573270,
+      "attempts": [
+        {
+          "method": "HEAD",
+          "range": null,
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 200,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 8573270,
+          "content_range": null,
+          "total_size_bytes": 8573270,
+          "body_bytes_read": 0,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.716,
+          "attempt": 1
+        },
+        {
+          "method": "GET",
+          "range": "bytes=0-0",
+          "redirect_chain": [
+            {
+              "http_status": 302,
+              "from_host": "github.com",
+              "to_host": "release-assets.githubusercontent.com"
+            }
+          ],
+          "http_status": 206,
+          "resolved_location_host": "release-assets.githubusercontent.com",
+          "content_length": 1,
+          "content_range": "bytes 0-0/8573270",
+          "total_size_bytes": 8573270,
+          "body_bytes_read": 1,
+          "content_type": "application/octet-stream",
+          "curl_exit_code": 0,
+          "elapsed_seconds": 0.362,
+          "attempt": 1
+        }
+      ]
+    }
+  ]
+}

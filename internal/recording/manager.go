@@ -70,15 +70,24 @@ type Session struct {
 	MicrophoneEvent   string
 	MicrophoneEventAt time.Time
 	mu                sync.Mutex
-	watchDone         chan struct{}
-	watchOnce         sync.Once
-	watchExited       chan struct{}
+	// healthStage is protected by mu, independently of a possibly stuck native
+	// health call, so timeout diagnostics can identify which stream is blocked.
+	healthStage string
+	watchDone   chan struct{}
+	watchOnce   sync.Once
+	watchExited chan struct{}
 	// healthMu serializes native health checks with the native stop. Without it
 	// a microphone restart can race with ma_device_stop and hang the device.
 	healthMu sync.Mutex
 	// stopping is protected by Manager.mu. It makes concurrent stop requests
 	// observe "already stopping" instead of a missing session.
 	stopping bool
+	// A native stop may outlive the caller's timeout. Retries wait for this
+	// same operation, never call Stop twice on a capture that may be freed.
+	// Only one Manager.Stop request accesses these fields at a time; closing
+	// nativeStopDone publishes nativeStopErr to the waiting request.
+	nativeStopDone chan struct{}
+	nativeStopErr  error
 }
 
 // Manager owns the active recording sessions.
@@ -348,8 +357,11 @@ func (m *Manager) watchSystem(session *Session) {
 		case <-ticker.C:
 		}
 		session.healthMu.Lock()
+		session.setHealthStage("system")
 		systemHealth := session.capture.SystemHealth()
+		session.setHealthStage("microphone")
 		microphoneHealth := session.capture.MicrophoneHealth()
+		session.setHealthStage("")
 		session.healthMu.Unlock()
 		switch systemHealth {
 		case nativeaudio.SystemRestored:
@@ -374,6 +386,21 @@ func (m *Manager) watchSystem(session *Session) {
 			return
 		}
 	}
+}
+
+func (session *Session) setHealthStage(stage string) {
+	session.mu.Lock()
+	session.healthStage = stage
+	session.mu.Unlock()
+}
+
+func (session *Session) currentHealthStage() string {
+	session.mu.Lock()
+	defer session.mu.Unlock()
+	if session.healthStage == "" {
+		return "idle"
+	}
+	return session.healthStage
 }
 
 // setSystemEvent stores the system audio problem of the session. Losing the
@@ -441,9 +468,17 @@ func (m *Manager) Stop(uid string) (*Session, error) {
 	session.stopping = true
 	m.mu.Unlock()
 
+	nativeStopped := false
 	defer func() {
 		m.mu.Lock()
-		delete(m.active, uid)
+		if nativeStopped {
+			delete(m.active, uid)
+		} else {
+			// A timeout is not proof that the devices stopped. Keep ownership so
+			// Start cannot open another microphone while this capture may still
+			// be writing. A later Stop may retry after the native call unblocks.
+			session.stopping = false
+		}
 		m.mu.Unlock()
 	}()
 
@@ -461,7 +496,7 @@ func (m *Manager) Stop(uid string) (*Session, error) {
 			// The watcher may still be inside a native health call. Freeing the
 			// capture under it would be a use-after-free, so leave the device
 			// alone and ask for an application restart.
-			appLogging.Errorf(m.logger, "native recording health watcher did not stop uid=%s; restart the application", uid)
+			appLogging.Errorf(m.logger, "native recording health watcher did not stop uid=%s stage=%s; restart the application", uid, session.currentHealthStage())
 			return session, ErrStopTimeout
 		}
 	}
@@ -473,11 +508,17 @@ func (m *Manager) Stop(uid string) (*Session, error) {
 	}
 	defer session.healthMu.Unlock()
 
-	stopped := make(chan error, 1)
-	go func() { stopped <- session.capture.Stop() }()
+	if session.nativeStopDone == nil {
+		session.nativeStopDone = make(chan struct{})
+		go func() {
+			session.nativeStopErr = session.capture.Stop()
+			close(session.nativeStopDone)
+		}()
+	}
 	select {
-	case stopErr := <-stopped:
-		if stopErr != nil {
+	case <-session.nativeStopDone:
+		nativeStopped = true
+		if stopErr := session.nativeStopErr; stopErr != nil {
 			// Поток мог быть уже остановлен системой (например, на длинной записи
 			// пайплайн закрывает его сам). Файлы в любом случае закрыты, и
 			// если звук записан, встречу нужно сохранить, а не потерять: раньше

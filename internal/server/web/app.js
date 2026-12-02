@@ -2,6 +2,7 @@ const state = {
   month: new Date(),
   meetings: [],
   recording: null,
+  recordingStopping: false,
   timer: null,
   eventSource: null,
   recordingPollTimer: null,
@@ -319,6 +320,7 @@ function renderRecordingState(meeting) {
     return previousUID !== nextUID;
   }
   $("#startBtn").classList.add("hidden");
+  $("#stopBtn").disabled = state.recordingStopping;
   $("#stopBtn").classList.remove("hidden");
   $("#timer").classList.remove("hidden");
   const started = new Date(meeting.started_at).getTime();
@@ -809,6 +811,20 @@ function setSplitPoint(value, seek = false) {
   }
 }
 
+// Pipeline status is not capture status: failed/cancelled processing still has
+// recorded audio that can be split. Match the server's safety checks.
+function canSplitMeeting(detail) {
+  const meeting = detail?.meeting;
+  if (!meeting || detail.processing_active) return false;
+  const recording = typeof detail.recording_active === "boolean" ? detail.recording_active : state.recording?.uid === meeting.uid;
+  if (recording) return false;
+  if (["starting", "recording"].includes(meeting.status)) return false;
+  if (["completed", "warning"].includes(meeting.status)) return true;
+  const finished = Date.parse(meeting.finished_at || "");
+  const started = Date.parse(meeting.started_at || "");
+  return Number.isFinite(finished) && Number.isFinite(started) && finished >= started;
+}
+
 async function openSplitDialog() {
   if (state.selectedMeetings.size !== 1) return;
   const uid = [...state.selectedMeetings][0];
@@ -824,26 +840,29 @@ async function openSplitDialog() {
     return;
   }
   const meeting = detail.meeting;
-  if (meeting.status !== "completed" && meeting.status !== "warning") {
+  if (!canSplitMeeting(detail)) {
     toast(t("split.notCompleted"));
     return;
   }
-  const duration = Number(meeting.duration_ms || 0);
-  if (duration < 2 * 60 * 1000) {
-    toast(t("split.tooShort"));
-    return;
-  }
+  let duration = Number(meeting.duration_ms || 0);
   const hasMixed = (detail.artifacts || []).some((item) => ["mixed_wav", "imported_mixed_wav", "mixed_opus", "mixed_mp3"].includes(item.type));
   let artifact = preferredAudioArtifact(detail.artifacts || [], "mixed");
   if (!hasMixed) toast(t("split.preparingAudio"));
   try {
     const prepared = await api(`/api/v1/meetings/${encodeURIComponent(uid)}/preview-audio`, { method: "POST", timeoutMs: 10 * 60 * 1000 });
+    // A timed-out Stop may have persisted a shorter duration than the audio
+    // eventually recorded. Keep the entire tail available for splitting.
+    if (Number.isFinite(prepared?.duration_ms)) duration = Math.max(duration, prepared.duration_ms);
     if (prepared?.artifact) {
       artifact = prepared.artifact;
       detail.artifacts = [...(detail.artifacts || []).filter((item) => item.type !== prepared.artifact.type), prepared.artifact];
     }
   } catch {
     // Fall back to the microphone or system track; the warning below explains it.
+  }
+  if (duration < 2 * 60 * 1000) {
+    toast(t("split.tooShort"));
+    return;
   }
   const url = artifact ? audioArtifactURL(uid, artifact) : "";
   state.split = { uid, meeting, duration, splitMS: Math.round((60000 + duration - 60000) / 2 / 1000) * 1000, audioURL: url };
@@ -1111,20 +1130,28 @@ async function startRecording() {
 }
 
 async function stopRecording() {
-  if (!state.recording) return;
+  if (!state.recording || state.recordingStopping) return;
   const uid = state.recording.uid;
   const title = state.recording.title;
+  state.recordingStopping = true;
   $("#stopBtn").disabled = true;
-  clearInterval(state.timer);
+  let failure = null;
   try {
     await api(`/api/v1/recordings/${uid}/stop`, { method: "POST", timeoutMs: 30000 });
-    toast(t("record.saved", { title }));
   } catch (error) {
-    toast(error.message);
+    failure = error;
   } finally {
-    renderRecordingState(null);
-    await loadMeetings();
+    state.recordingStopping = false;
+    // A timeout or 202 response does not prove that the microphone stopped.
+    // Keep the last known recording visible until the server confirms it ended.
+    try { await refreshRecordingState(); } catch (error) {
+      failure ||= error;
+      renderRecordingState(state.recording);
+    }
+    await loadMeetings().catch(() => {});
   }
+  if (failure) toast(failure.message);
+  else toast(state.recording?.uid === uid ? t("record.stopping") : t("record.saved", { title }));
 }
 
 async function openDetail(uid, preserveTab = false) {
@@ -1474,7 +1501,7 @@ function speakerCard(speaker) {
     try {
       const ids = JSON.parse(event.dataTransfer.getData("application/x-localmeetassist-fragments") || "[]");
       moveSpeakerFragments(ids, speaker.id);
-    } catch { toast(t("speakers.cantReadDrop")); }
+    } catch { toast(t("speakers.cantReadDrop", { speaker: speakerLabel(speaker.id, editor.names.get(speaker.id)) })); }
   });
   return node;
 }
@@ -1626,7 +1653,11 @@ function moveSpeakerFragments(ids, targetID) {
     const source = editor.items.find((item) => item.id === sourceID);
     const target = editor.items.find((item) => item.id === targetID);
     if (source?.source !== target?.source) {
-      toast(t("speakers.cantMove"));
+      toast(t("speakers.cantMove", {
+        from: speakerLabel(sourceID, editor.names.get(sourceID)),
+        into: speakerLabel(targetID, editor.names.get(targetID)),
+        fragment: id,
+      }));
       return;
     }
     editor.assignments.set(id, targetID);
@@ -1646,7 +1677,10 @@ function mergeSpeakerDraft(fromID, intoID) {
   const source = editor.items.find((item) => item.id === fromID);
   const target = editor.items.find((item) => item.id === intoID);
   if (!source || !target || source.source !== target.source) {
-    toast(t("speakers.cantMerge"));
+    toast(t("speakers.cantMerge", {
+      from: speakerLabel(fromID, editor.names.get(fromID)),
+      into: speakerLabel(intoID, editor.names.get(intoID)),
+    }));
     return;
   }
   if (!confirm(t("speakers.mergeConfirm", { from: editor.names.get(fromID) || fromID, into: editor.names.get(intoID) || intoID }))) return;
@@ -1728,6 +1762,59 @@ function playSpeakerFragment(button, url, start, end) {
   player.load();
 }
 
+// Include the stable card ID as names may be empty or shared by two speakers.
+function speakerLabel(id, name) {
+  const value = String(name || "").trim();
+  return value && value !== id ? `${id} — ${value}` : id;
+}
+
+function speakerEnrollmentWarnings(enrollment, speakers = []) {
+  const notices = [], seen = new Set(), detailedCodes = new Set();
+  const translate = (code) => {
+    const key = "speakers.warn." + code;
+    const message = t(key);
+    return message === key ? t("speakers.warn.unknown", { code }) : message;
+  };
+  for (const warning of enrollment?.warning_details || []) {
+    if (!warning?.code || !warning.speaker_id) continue;
+    const id = warning.speaker_id, code = warning.code;
+    detailedCodes.add(code);
+    const key = JSON.stringify([id, code]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const speaker = speakers.find((item) => item.id === id);
+    const label = speakerLabel(id, warning.speaker_name || speaker?.display_name);
+    notices.push({ speakerID: id, message: `${label}: ${translate(code)}` });
+  }
+  for (const code of enrollment?.warnings || []) {
+    if (!code || detailedCodes.has(code) || seen.has(code)) continue;
+    seen.add(code);
+    if (code === "audio_unavailable" && enrollment?.reason === "audio_archived") continue;
+    notices.push({ speakerID: "", message: translate(code) });
+  }
+  return notices;
+}
+
+// Keep diagnostics on their cards after the short-lived toast disappears.
+function showSpeakerWarnings(notices) {
+  const cards = new Map([...document.querySelectorAll("#speakersList .speaker")]
+    .map((card) => [card.dataset.speakerId, card]));
+  for (const card of cards.values()) {
+    card.classList.remove("speaker-has-warning");
+    card.querySelectorAll(".speaker-save-warning").forEach((node) => node.remove());
+  }
+  for (const notice of notices) {
+    const card = cards.get(notice.speakerID);
+    if (!card) continue;
+    const node = document.createElement("p");
+    node.className = "speaker-save-warning";
+    node.setAttribute("role", "status");
+    node.textContent = notice.message;
+    card.querySelector(".speaker-name").appendChild(node);
+    card.classList.add("speaker-has-warning");
+  }
+}
+
 async function saveSpeakerChanges() {
   const editor = state.speakerEditor;
   if (!editor || !editor.dirty) return;
@@ -1748,13 +1835,10 @@ async function saveSpeakerChanges() {
     if (enrollment?.added) message += " · " + t("speakers.voicesSaved", { n: enrollment.added });
     if (enrollment?.skipped && enrollment.reason === "audio_archived") {
       message += " · " + t("speakers.audioArchived");
-    } else if (Array.isArray(enrollment?.warnings) && enrollment.warnings.length) {
-      const translated = enrollment.warnings.map((code) => {
-        const key = "speakers.warn." + code;
-        return t(key);
-      }).filter(Boolean);
-      if (translated.length) message += " · " + translated.join("; ");
     }
+    const warnings = speakerEnrollmentWarnings(enrollment, result?.speakers || editor.items);
+    if (state.speakerEditor?.uid === editor.uid) showSpeakerWarnings(warnings);
+    if (warnings.length) message += " · " + warnings.map((warning) => warning.message).join("; ");
     toast(message);
   } catch (error) {
     toast(error.message);
@@ -1762,7 +1846,19 @@ async function saveSpeakerChanges() {
   }
 }
 
+// Both DOM file players and the detached fragment player belong to the card.
+// Closing it (or rebuilding its files) must release pending playback as well.
+function stopDetailAudio() {
+  stopSpeakerFragment();
+  for (const audio of $("#detailDialog")?.querySelectorAll("audio, video") || []) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  }
+}
+
 function renderArtifacts(items, uid) {
+  stopDetailAudio();
   const root = $("#artifactsList");
   root.innerHTML = "";
   $("#audioPlayer").innerHTML = "";
@@ -1886,9 +1982,8 @@ async function retryProcessing(stage, button = null, format = "") {
 }
 
 function showTab(name) {
-  // Переключение вкладки глушит проигрывание образца голоса: иначе звук
-  // продолжал бы играть, пока кнопка скрыта на другой вкладке.
-  stopSpeakerFragment();
+  // Hidden players must not keep playing after leaving their tab.
+  pauseOtherAudio(null);
   state.detailTab = name;
   $$(".tabs button").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
   $$(".tab-content").forEach((content) => content.classList.add("hidden"));
@@ -2664,13 +2759,16 @@ async function saveSettings() {
   }
 }
 
+function cleanupDetailDialog() {
+  stopDetailAudio();
+  clearTimeout(state.detailTimer);
+  state.detailTimer = null;
+}
+
 function closeDialog(id) {
   const dialog = $(id);
   if (dialog.open) dialog.close();
-  if (id === "#detailDialog") {
-    clearTimeout(state.detailTimer);
-    state.detailTimer = null;
-  }
+  if (id === "#detailDialog") cleanupDetailDialog();
   if (id === "#modelsDialog") {
     clearTimeout(state.modelTimer);
     state.modelTimer = null;
@@ -2752,7 +2850,6 @@ $$('[data-search-key]').forEach((button) => { button.onclick = () => appendSearc
 $$(".tabs button").forEach((button) => { button.onclick = () => showTab(button.dataset.tab); });
 function closeDetailWithCheck() {
   if (state.speakerEditor?.dirty && !confirm(t("detail.closeDirtyConfirm"))) return;
-  stopSpeakerFragment();
   closeDialog("#detailDialog");
 }
 $("#closeDetail").onclick = closeDetailWithCheck;
@@ -2761,7 +2858,9 @@ $("#detailDialog").addEventListener("cancel", (event) => {
     event.preventDefault();
     return;
   }
-  stopSpeakerFragment();
+});
+$("#detailDialog").addEventListener("close", () => {
+  if (!$("#detailDialog").open) cleanupDetailDialog();
 });
 $("#saveSummary").onclick = () => saveMeetingField("summary");
 $("#saveTranscript").onclick = () => saveMeetingField("transcript");

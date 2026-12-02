@@ -187,6 +187,12 @@ func (r *Runner) Run(ctx context.Context, uid string) error {
 }
 
 func (r *Runner) runWithPlan(ctx context.Context, uid string, plan runPlan) error {
+	return r.runWithTranscriber(ctx, uid, plan, nil)
+}
+
+// runWithTranscriber keeps orchestration independent of the selected ASR backend.
+// A nil override uses the configured backend and its normal progress reporting.
+func (r *Runner) runWithTranscriber(ctx context.Context, uid string, plan runPlan, override Transcriber) error {
 	m, err := r.store.Meeting(uid)
 	if err != nil {
 		return err
@@ -233,6 +239,10 @@ func (r *Runner) runWithPlan(ctx context.Context, uid string, plan runPlan) erro
 		transcriberProgress = func(callback func(source string, completed, total int)) { whisper.ChunkProgress = callback }
 	case "mock":
 		transcriber = mockTranscriber{}
+		transcriberProgress = func(func(source string, completed, total int)) {}
+	}
+	if override != nil {
+		transcriber = override
 		transcriberProgress = func(func(source string, completed, total int)) {}
 	}
 	var segments []model.Segment
@@ -360,8 +370,8 @@ func (r *Runner) runWithPlan(ctx context.Context, uid string, plan runPlan) erro
 				var dropped int
 				sysSegments, dropped = suppressRepeatedHallucinations(sysSegments, 2)
 				if dropped > 0 {
-					warning := fmt.Sprintf("removed %d mass repetitions of a short Whisper hypothesis in the system transcript.", dropped)
-					warnings = append(warnings, warning)
+					// Successful cleanup is informational; unrelated quality problems
+					// and fallback decisions still contribute their own warnings.
 					r.logger.Printf("transcription repeated hallucinations removed uid=%s source=system dropped=%d", uid, dropped)
 				}
 				r.logger.Printf("transcription completed uid=%s source=system segments=%d", uid, len(sysSegments))
@@ -419,8 +429,8 @@ func (r *Runner) runWithPlan(ctx context.Context, uid string, plan runPlan) erro
 					var dropped int
 					mixedSegments, dropped = suppressRepeatedHallucinations(mixedSegments, 2)
 					if dropped > 0 {
-						warning := fmt.Sprintf("removed %d mass repetitions of a short Whisper hypothesis in the mixed transcript.", dropped)
-						warnings = append(warnings, warning)
+						// As for the separate system stream, cleanup itself is not a
+						// failure of the resulting transcription.
 						r.logger.Printf("transcription repeated hallucinations removed uid=%s source=mixed dropped=%d", uid, dropped)
 					}
 					useMixed = true

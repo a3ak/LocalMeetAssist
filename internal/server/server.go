@@ -63,6 +63,9 @@ type Server struct {
 	events          map[chan []byte]struct{}
 	splitPreviewMu  sync.Mutex
 	statusWatchOnce sync.Once
+	// Serialize capture changes together with their persisted meeting state.
+	// A successful retry must not be overwritten by an earlier Stop timeout.
+	recordingLifecycleMu sync.Mutex
 }
 
 func (s *Server) config() config.Config {
@@ -113,6 +116,7 @@ func NewWithRecorder(cfg config.Config, st *store.Store, logger *log.Logger, rec
 	// A recording cannot survive a restart, so the persisted revision has to be
 	// reconciled before the first plugin connects.
 	s.normaliseRecordingState()
+	s.normalizeTranscriptionInfo()
 	return s
 }
 

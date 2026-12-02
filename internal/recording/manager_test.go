@@ -1,12 +1,14 @@
 package recording
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
 	"io"
 	"log"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -335,7 +337,7 @@ func TestStopIsIdempotentWhileStopping(t *testing.T) {
 	}
 }
 
-func TestStopTimeoutReleasesSession(t *testing.T) {
+func TestStopTimeoutPreservesSessionUntilNativeStops(t *testing.T) {
 	old := nativeStopTimeout
 	nativeStopTimeout = 50 * time.Millisecond
 	defer func() { nativeStopTimeout = old }()
@@ -348,11 +350,27 @@ func TestStopTimeoutReleasesSession(t *testing.T) {
 	if _, err := manager.Stop("meeting-timeout"); !errors.Is(err, ErrStopTimeout) {
 		t.Fatalf("stop error = %v, want ErrStopTimeout", err)
 	}
-	if manager.Active("meeting-timeout") {
-		t.Fatal("session must be released after a stop timeout")
+	if !manager.Active("meeting-timeout") || !manager.AnyActive() {
+		t.Fatal("a capture that may still write must remain active after timeout")
+	}
+	if err := manager.UpdateConfig(config.Defaults().Audio); err == nil {
+		t.Fatal("audio settings must remain locked while native stop is pending")
+	}
+	if _, err := manager.Start("overlapping", t.TempDir(), 16000, 1, model.Device{ID: "mic"}, model.Device{ID: "system"}); err == nil {
+		t.Fatal("a timed-out capture must block a second microphone session")
+	}
+	// The synthetic Stop closes stopStarted: calling native Stop twice would
+	// panic. A retry while blocked must wait for the same operation instead.
+	if _, err := manager.Stop("meeting-timeout"); !errors.Is(err, ErrStopTimeout) {
+		t.Fatalf("retry error = %v, want ErrStopTimeout", err)
 	}
 	close(stopBlock)
-	time.Sleep(50 * time.Millisecond)
+	if _, err := manager.Stop("meeting-timeout"); err != nil {
+		t.Fatalf("retry after the native stop finished: %v", err)
+	}
+	if manager.AnyActive() {
+		t.Fatal("session must be released once native stop really completed")
+	}
 }
 
 func TestStopTimeoutWhenHealthWatcherIsStuck(t *testing.T) {
@@ -360,7 +378,8 @@ func TestStopTimeoutWhenHealthWatcherIsStuck(t *testing.T) {
 	watchStopTimeout, nativeStopTimeout, systemWatchInterval = 50*time.Millisecond, 50*time.Millisecond, 20*time.Millisecond
 	defer func() { watchStopTimeout, nativeStopTimeout, systemWatchInterval = oldWatch, oldNative, oldInterval }()
 	healthBlock := make(chan struct{})
-	manager := newManager(config.Defaults().Audio, log.New(io.Discard, "", 0), syntheticBackend{healthBlock: healthBlock})
+	var diagnostics bytes.Buffer
+	manager := newManager(config.Defaults().Audio, log.New(&diagnostics, "", 0), syntheticBackend{healthBlock: healthBlock})
 	if _, err := manager.Start("meeting-health", t.TempDir(), 16000, 1, model.Device{ID: "mic", Name: "Test microphone"}, model.Device{ID: "system", Name: "Test system"}); err != nil {
 		t.Fatal(err)
 	}
@@ -368,11 +387,22 @@ func TestStopTimeoutWhenHealthWatcherIsStuck(t *testing.T) {
 	if _, err := manager.Stop("meeting-health"); !errors.Is(err, ErrStopTimeout) {
 		t.Fatalf("stop error = %v, want ErrStopTimeout", err)
 	}
-	if manager.Active("meeting-health") {
-		t.Fatal("session must be released after a stuck health check")
+	if !strings.Contains(diagnostics.String(), "stage=system") {
+		t.Fatalf("health timeout did not identify the blocked native stream: %s", diagnostics.String())
+	}
+	if !manager.Active("meeting-health") {
+		t.Fatal("a capture with a stuck health check must remain active")
+	}
+	if _, err := manager.Start("overlapping", t.TempDir(), 16000, 1, model.Device{ID: "mic"}, model.Device{ID: "system"}); err == nil {
+		t.Fatal("a stuck health check must not allow another capture")
 	}
 	close(healthBlock)
-	time.Sleep(50 * time.Millisecond)
+	if _, err := manager.Stop("meeting-health"); err != nil {
+		t.Fatalf("retry after the health check unblocked: %v", err)
+	}
+	if manager.AnyActive() {
+		t.Fatal("the retried stop must release the capture after it closes")
+	}
 }
 
 func TestTruncatedSystemTrack(t *testing.T) {

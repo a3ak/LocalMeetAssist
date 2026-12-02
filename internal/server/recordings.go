@@ -53,6 +53,11 @@ func (s *Server) recordings(w http.ResponseWriter, r *http.Request) {
 // the meeting origin ("recorded", "browser" or "detected"); extra entries are merged into
 // the meeting metadata.
 func (s *Server) startMeetingRecording(ctx context.Context, req model.RecordingStart, source string, extra map[string]string) (model.Meeting, error) {
+	s.recordingLifecycleMu.Lock()
+	defer s.recordingLifecycleMu.Unlock()
+	if s.recorder.AnyActive() {
+		return model.Meeting{}, errors.New("another recording is already in progress")
+	}
 	// Настройки, сохранённые во время прошлой встречи, вступают в силу здесь.
 	s.applyPendingConfig()
 	now := time.Now()
@@ -134,12 +139,22 @@ func (s *Server) recordingStop(w http.ResponseWriter, r *http.Request, uid strin
 	writeJSON(w, 202, m)
 }
 
+const recordingStopTimeoutMessage = "native audio capture did not stop in time and may still be recording; retry Stop or quit and restart LocalMeetAssist to recover the WAV files"
+
 // stopMeetingRecording finalizes the recording and starts the pipeline. It is
 // shared by the recording endpoint and the browser integration.
 func (s *Server) stopMeetingRecording(uid string) (model.Meeting, error) {
+	s.recordingLifecycleMu.Lock()
+	defer s.recordingLifecycleMu.Unlock()
 	m, err := s.store.Meeting(uid)
 	if err != nil {
 		return model.Meeting{}, err
+	}
+	if !s.recorder.Active(uid) && m.Status != "starting" && m.Status != "recording" &&
+		(m.FinishedAt != nil || m.Status == "completed" || m.Status == "warning") {
+		// A queued duplicate Stop must not turn a successfully finalized meeting
+		// into "failed: recording not found", nor restart its pipeline.
+		return m, nil
 	}
 	session, err := s.recorder.Stop(uid)
 	now := time.Now()
@@ -150,14 +165,27 @@ func (s *Server) stopMeetingRecording(uid string) (model.Meeting, error) {
 		return m, nil
 	}
 	if err != nil {
+		if errors.Is(err, recording.ErrStopTimeout) && s.recorder.Active(uid) {
+			// The native capture may still own the microphone and write to WAV.
+			// Do not claim completion or let another browser meeting start over it.
+			m.Status, m.ProcessingStage, m.UpdatedAt = "recording", "", now
+			m.FinishedAt = nil
+			m.LastError = recordingStopTimeoutMessage
+			if session != nil {
+				m.DurationMS = now.Sub(session.StartedAt).Milliseconds()
+			}
+			_ = s.store.SaveMeeting(m)
+			s.publishEvent("recording", recordingState(&m))
+			s.syncRecording()
+			appLogging.Errorf(s.logger, "recording stop failed uid=%s error=%v", uid, err)
+			return m, err
+		}
 		m.FinishedAt = &now
 		if session != nil {
 			m.DurationMS = now.Sub(session.StartedAt).Milliseconds()
 		}
 		m.Status, m.ProcessingStage, m.UpdatedAt = "failed", "", now
 		switch {
-		case errors.Is(err, recording.ErrStopTimeout):
-			m.LastError = "native audio capture did not stop in time; quit and restart LocalMeetAssist, then recover the WAV files"
 		case errors.Is(err, recording.ErrNotFound):
 			m.LastError = "the recording session was lost; the application may still hold the audio device. Restart LocalMeetAssist and recover the WAV files"
 		default:
@@ -173,6 +201,9 @@ func (s *Server) stopMeetingRecording(uid string) (model.Meeting, error) {
 	m.DurationMS = now.Sub(session.StartedAt).Milliseconds()
 	m.Status = "processing"
 	m.ProcessingStage = "queued"
+	if m.LastError == recordingStopTimeoutMessage {
+		m.LastError = ""
+	}
 	m.UpdatedAt = now
 	// Потеря системного звука — предупреждение, а не конец встречи: запись
 	// микрофона целая, а собеседники могли пропасть только с какого-то момента.
@@ -247,21 +278,32 @@ func audioWarnings(language string, session *recording.Session) []string {
 // shutdown. Without this step an interrupted meeting could contain PCM data
 // with an unfinished RIFF header.
 func (s *Server) StopActiveRecording(ctx context.Context) error {
+	s.recordingLifecycleMu.Lock()
+	defer s.recordingLifecycleMu.Unlock()
 	session, err := s.recorder.StopActive()
-	if session == nil {
+	if session == nil || errors.Is(err, recording.ErrStopInProgress) {
 		return err
 	}
-	// The recording is over as far as this process is concerned, so the
-	// transition is persisted before anything else can fail.
+	// Publish the manager's actual activity, even if persisting the meeting
+	// below fails. A timed-out capture deliberately remains active.
 	s.syncRecording()
 	meeting, loadErr := s.store.Meeting(session.MeetingUID)
 	if loadErr != nil {
 		return loadErr
 	}
 	now := time.Now()
-	meeting.FinishedAt = &now
 	meeting.DurationMS = now.Sub(session.StartedAt).Milliseconds()
 	meeting.UpdatedAt = now
+	if errors.Is(err, recording.ErrStopTimeout) && s.recorder.Active(session.MeetingUID) {
+		// Shutdown has not yet closed the devices. Preserve an interrupted
+		// recording for startup recovery rather than a falsely finalized file.
+		meeting.Status, meeting.ProcessingStage = "recording", ""
+		meeting.FinishedAt = nil
+		meeting.LastError = recordingStopTimeoutMessage
+		_ = s.store.SaveMeeting(meeting)
+		return err
+	}
+	meeting.FinishedAt = &now
 	if err != nil {
 		meeting.Status = "failed"
 		meeting.LastError = err.Error()

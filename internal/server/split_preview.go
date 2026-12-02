@@ -24,8 +24,13 @@ func (s *Server) splitPreviewAudio(w http.ResponseWriter, r *http.Request, uid s
 		writeError(w, http.StatusNotFound, "meeting not found")
 		return
 	}
-	if meeting.Status != "completed" && meeting.Status != "warning" {
-		writeError(w, http.StatusConflict, "only completed meetings can be previewed for splitting")
+	if err := s.splitMeetingEligibility(meeting); err != nil {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
+	duration, err := s.splitMeetingDuration(meeting)
+	if err != nil {
+		writeError(w, http.StatusConflict, err.Error())
 		return
 	}
 	s.splitPreviewMu.Lock()
@@ -38,7 +43,7 @@ func (s *Server) splitPreviewAudio(w http.ResponseWriter, r *http.Request, uid s
 				return
 			}
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"artifact": artifact})
+		writeJSON(w, http.StatusOK, map[string]any{"artifact": artifact, "duration_ms": duration})
 		return
 	}
 	micSource := s.splitAudioSource(meeting, "mic_wav", "microphone.wav")
@@ -84,10 +89,6 @@ func (s *Server) splitPreviewAudio(w http.ResponseWriter, r *http.Request, uid s
 		writeError(w, http.StatusInternalServerError, fmt.Sprintf("mix preview audio: %v", err))
 		return
 	}
-	duration := meeting.DurationMS
-	if duration == 0 {
-		duration = s.splitMeetingDuration(meeting)
-	}
 	if mixedDuration, err := audio.PCM16WAVDurationMS(mixedPath); err == nil && duration > mixedDuration+1000 {
 		padded := mixedPath + ".preview-pad"
 		if err := writeSplitTrack(mixedPath, padded, 0, duration); err != nil {
@@ -106,7 +107,7 @@ func (s *Server) splitPreviewAudio(w http.ResponseWriter, r *http.Request, uid s
 		return
 	}
 	s.logger.Printf("split preview mixed audio uid=%s mic=%t system=%t duration_ms=%d", meeting.UID, micSource != "", systemSource != "", duration)
-	writeJSON(w, http.StatusOK, map[string]any{"artifact": artifact})
+	writeJSON(w, http.StatusOK, map[string]any{"artifact": artifact, "duration_ms": duration})
 }
 
 func (s *Server) splitMixedSource(meeting model.Meeting) (string, model.Artifact) {

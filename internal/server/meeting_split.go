@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -19,13 +20,36 @@ import (
 
 const minSplitPartMS = 60_000
 
+// splitMeetingEligibility checks capture and processing independently from the
+// pipeline's persisted status. A failed/interrupted job does not make an already
+// finalized recording unsafe to split. Completed/warning remain accepted for
+// legacy imports that did not persist FinishedAt.
+func (s *Server) splitMeetingEligibility(meeting model.Meeting) error {
+	if s.recorder != nil && s.recorder.Active(meeting.UID) {
+		return fmt.Errorf("meeting is being recorded")
+	}
+	if s.pipeline != nil && s.pipeline.IsRunning(meeting.UID) {
+		return fmt.Errorf("meeting is being processed")
+	}
+	if meeting.Status == "starting" || meeting.Status == "recording" {
+		return fmt.Errorf("only finished recordings can be split")
+	}
+	if meeting.Status == "completed" || meeting.Status == "warning" {
+		return nil
+	}
+	if meeting.FinishedAt != nil && !meeting.FinishedAt.IsZero() && !meeting.FinishedAt.Before(meeting.StartedAt) {
+		return nil
+	}
+	return fmt.Errorf("only finished recordings can be split")
+}
+
 type splitMeetingRequest struct {
 	SplitMS     int64  `json:"split_ms"`
 	FirstTitle  string `json:"first_title"`
 	SecondTitle string `json:"second_title"`
 }
 
-// splitMeeting replaces one completed meeting with two parts at split_ms. The
+// splitMeeting replaces one finalized recording with two parts at split_ms. The
 // transcript, diarization result and speaker links are split from the stored
 // layers; nothing is re-transcribed. The original meeting is removed only after
 // both parts and their files are ready.
@@ -34,17 +58,13 @@ func (s *Server) splitMeeting(w http.ResponseWriter, r *http.Request, uid string
 		methodNotAllowed(w)
 		return
 	}
-	if s.pipeline != nil && s.pipeline.IsRunning(uid) {
-		writeError(w, http.StatusConflict, "meeting is being processed")
-		return
-	}
 	meeting, err := s.store.Meeting(uid)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "meeting not found")
 		return
 	}
-	if meeting.Status != "completed" && meeting.Status != "warning" {
-		writeError(w, http.StatusConflict, "only completed meetings can be split")
+	if err := s.splitMeetingEligibility(meeting); err != nil {
+		writeError(w, http.StatusConflict, err.Error())
 		return
 	}
 	var req splitMeetingRequest
@@ -52,9 +72,10 @@ func (s *Server) splitMeeting(w http.ResponseWriter, r *http.Request, uid string
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	duration := meeting.DurationMS
-	if duration == 0 {
-		duration = s.splitMeetingDuration(meeting)
+	duration, err := s.splitMeetingDuration(meeting)
+	if err != nil {
+		writeError(w, http.StatusConflict, err.Error())
+		return
 	}
 	if duration < 2*minSplitPartMS {
 		writeError(w, http.StatusConflict, "meeting is too short to split")
@@ -152,15 +173,77 @@ func cloneMetadata(input map[string]string) map[string]string {
 	return out
 }
 
-func (s *Server) splitMeetingDuration(meeting model.Meeting) int64 {
-	var max int64
-	dir := s.meetingDir(meeting)
-	for _, name := range []string{"microphone.wav", "system.wav", "mixed.wav"} {
-		if duration, err := audio.PCM16WAVDurationMS(filepath.Join(dir, "audio", name)); err == nil && duration > max {
-			max = duration
+// splitMeetingDuration never shortens retained audio to the time of an earlier
+// stop attempt. Capture may have continued after that attempt failed, leaving a
+// valid source WAV longer than the persisted meeting duration.
+func (s *Server) splitMeetingDuration(meeting model.Meeting) (int64, error) {
+	duration := meeting.DurationMS
+	seen := make(map[string]bool)
+	for _, source := range []struct{ kind, name string }{
+		{"mic_wav", "microphone.wav"}, {"system_wav", "system.wav"},
+		{"mixed_wav", "mixed.wav"}, {"imported_mixed_wav", "mixed.wav"},
+	} {
+		path := s.splitAudioSource(meeting, source.kind, source.name)
+		if path == "" {
+			// The resolver excludes truncated headers. An existing broken source
+			// must not silently become "no audio" before the original is deleted.
+			path = filepath.Join(s.meetingDir(meeting), "audio", source.name)
+			if _, err := os.Stat(path); os.IsNotExist(err) {
+				continue
+			}
+		}
+		if seen[path] {
+			continue
+		}
+		seen[path] = true
+		actual, err := splitSourceWAVDuration(path)
+		if err != nil {
+			return 0, fmt.Errorf("source WAV requires recovery before splitting: %s (%v)", filepath.Base(path), err)
+		}
+		if actual > duration {
+			duration = actual
 		}
 	}
-	return max
+	return duration, nil
+}
+
+// splitSourceWAVDuration inspects without repairing or rewriting the source.
+// A native 44-byte header must describe its whole PCM payload. Non-native WAVs
+// may contain ancillary chunks, including odd-sized chunks with a pad byte;
+// do not mistake those chunks for unfinalized native capture data.
+func splitSourceWAVDuration(path string) (int64, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return 0, err
+	}
+	defer file.Close()
+	wav, err := audio.ReadWAVInfo(file)
+	if err != nil {
+		return 0, err
+	}
+	if wav.SampleRate != 16000 || wav.Channels != 1 || wav.BitsPerSample != 16 || wav.DataSize%2 != 0 {
+		return 0, fmt.Errorf("audio is not canonical PCM16 mono 16 kHz")
+	}
+	stat, err := file.Stat()
+	if err != nil {
+		return 0, err
+	}
+	payloadEnd := wav.DataOffset + wav.DataSize + wav.DataSize%2
+	if payloadEnd > stat.Size() {
+		return 0, fmt.Errorf("WAV payload is truncated")
+	}
+	if wav.DataOffset == 44 {
+		var header [12]byte
+		if _, err := file.ReadAt(header[:], 0); err != nil {
+			return 0, err
+		}
+		riffEnd := int64(binary.LittleEndian.Uint32(header[4:8])) + 8
+		nativeLayout := riffEnd == payloadEnd || riffEnd == 8 || wav.DataSize == 0
+		if riffEnd < payloadEnd || riffEnd > stat.Size() || (nativeLayout && stat.Size() != payloadEnd) {
+			return 0, fmt.Errorf("WAV header does not match the retained PCM data")
+		}
+	}
+	return wav.DataSize / 2 * 1000 / int64(wav.SampleRate), nil
 }
 
 func (s *Server) removeSplitDirs(parts ...model.Meeting) {

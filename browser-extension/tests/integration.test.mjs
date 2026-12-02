@@ -128,6 +128,15 @@ test('real WebSocket: controller stop delay is executed by extension using stop_
   api.tabs=[];await app.tabEvent({kind:'removed',id:1});
   await until(()=>mock.metrics().stops===1&&!app.command);assert.equal(app.publicStatus().recordingActive,false);
 });
+test('real WebSocket: another room under the same GLOB stops the old meeting and starts a new one',async t=>{
+  const {mock,api,app,url}=await fixture(t,{mode:'auto'});await until(()=>app.active);
+  await app.uiMessage({kind:'wait-switch'});
+  const next=url+'/another-room';api.tabs.push({id:2,url:next});
+  await app.tabEvent({kind:'created',id:2,url:next,at:Date.now()});
+  assert.equal(app.publicStatus().controller.id,1);assert.equal(mock.metrics().starts,1);
+  await until(()=>mock.metrics().starts===2&&app.active&&app.publicStatus().origin?.url===next,5000);
+  assert.equal(mock.metrics().stops,1);assert.equal(app.publicStatus().controller.id,2);
+});
 test('real WebSocket: decline does not block a fresh tab of the same GLOB',async t=>{
   const {app,api,url}=await fixture(t);await until(()=>app.publicStatus().canAnswer);
   const old=app.publicStatus().promptId;await app.answer('decline',old);

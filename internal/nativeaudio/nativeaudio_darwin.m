@@ -15,6 +15,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "nativeaudio_resampler.h"
+
 void* lm_platform_wav_open(const char* path, unsigned int sample_rate, unsigned int channels);
 int lm_platform_wav_write(void* sink, const void* data, size_t bytes);
 int lm_platform_wav_close(void* sink);
@@ -315,8 +317,6 @@ int lm_macos_active_input_app(char* name, size_t name_size, int* found, char* er
  * обычный входной поток CoreAudio.
  */
 
-// Окно фильтра-интерполятора при пересчёте частоты: 16 кГц из 48 или 44,1 кГц.
-#define LM_TAP_TAPS 17
 #define LM_TAP_MAX_CHANNELS 2
 #define LM_TAP_PENDING 8192
 
@@ -325,6 +325,8 @@ typedef struct {
     int pending_frames;
     double phase;
 } lm_tap_resampler;
+
+@class LMAudioTapListenerContext;
 
 typedef struct {
     AudioObjectID tap_id;
@@ -337,7 +339,10 @@ typedef struct {
     NSString* device_uid;
     // Set before the teardown so a queued device-change block does not rebuild.
     int stopping;
+    // Gate callbacks while the lifecycle queue replaces their format/buffers.
+    int rebuilding;
     AudioObjectPropertyListenerBlock device_listener;
+    LMAudioTapListenerContext* listener_context;
     dispatch_queue_t queue;
     pthread_mutex_t lock;
     void* sink;
@@ -374,6 +379,23 @@ typedef struct {
     uint64_t last_progress_frames;
     uint64_t last_progress_host;
 } lm_macos_capture;
+
+// The property listener can already be queued when it is unregistered. Keep a
+// retained indirection, accessed only on capture->queue, so a late block sees
+// NULL instead of a freed capture (also safe if unregistering fails).
+@interface LMAudioTapListenerContext : NSObject {
+@public
+    lm_macos_capture* capture;
+    dispatch_queue_t queue;
+}
+@end
+@implementation LMAudioTapListenerContext
+- (void)dealloc
+{
+    if (queue != NULL) dispatch_release(queue);
+    [super dealloc];
+}
+@end
 
 static void lm_macos_capture_fail(lm_macos_capture* capture, const char* message)
 {
@@ -415,15 +437,6 @@ static float lm_read_stream_sample(const AudioBufferList* list, unsigned int fir
     return 0.0f;
 }
 
-// lm_tap_sinc returns the normalized interpolation kernel value.
-static double lm_tap_sinc(double value)
-{
-    if (fabs(value) < 1e-9) return 1.0;
-    double angle = M_PI * value;
-    return sin(angle) / angle;
-}
-
-// lm_tap_write resamples the pending buffer and writes it to the WAV sink.
 // lm_tap_ticks_per_second converts mach host time ticks into seconds.
 static double lm_tap_ticks_per_second(void)
 {
@@ -503,27 +516,8 @@ static void lm_tap_flush(lm_macos_capture* capture)
         if (!ready) break;
         for (unsigned int channel = 0; channel < capture->channels; channel++) {
             lm_tap_resampler* resampler = &capture->resamplers[channel];
-            double position = resampler->phase;
-            int first = (int)floor(position) - LM_TAP_TAPS / 2 + 1;
-            double weights[LM_TAP_TAPS];
-            double total = 0;
-            for (int tap = 0; tap < LM_TAP_TAPS; tap++) {
-                double distance = (first + tap) - position;
-                double t = (double)tap / (double)(LM_TAP_TAPS - 1);
-                double window = 0.42 - 0.5 * cos(2.0 * M_PI * t) + 0.08 * cos(4.0 * M_PI * t);
-                double weight = lm_tap_sinc(distance * capture->step * 0.98) * window;
-                weights[tap] = weight;
-                total += weight;
-            }
-            double mixed = 0;
-            for (int tap = 0; tap < LM_TAP_TAPS; tap++) {
-                int index = first + tap;
-                if (index < 0 || index >= resampler->pending_frames) continue;
-                if (total > 1e-9) {
-                    mixed += resampler->pending[index] * (weights[tap] / total);
-                }
-            }
-            capture->output_scratch[(size_t)produced * capture->channels + channel] = lm_float_to_s16((float)mixed);
+            float mixed = lm_tap_resample_sample(resampler->pending, resampler->phase, capture->step);
+            capture->output_scratch[(size_t)produced * capture->channels + channel] = lm_float_to_s16(mixed);
             resampler->phase += capture->step;
         }
         produced++;
@@ -553,10 +547,14 @@ static void lm_tap_reset_resamplers(lm_macos_capture* capture);
 // lm_tap_handle_audio converts one IO callback buffer into the WAV sink.
 static void lm_tap_handle_audio(lm_macos_capture* capture, const AudioBufferList* input, uint64_t host_time)
 {
-    if (capture->failed || capture->sink == NULL || input == NULL) return;
-    // Пересоздание агрегата меняет формат, шаг и буферы; без блокировки
-    // обратный вызов мог бы прочитать наполовину обновлённое состояние.
+    if (capture == NULL || input == NULL) return;
+    // No OS lifecycle call holds this mutex. In particular AudioDeviceStop may
+    // wait for this very callback to return, and AudioDeviceStart may invoke it.
     pthread_mutex_lock(&capture->lock);
+    if (capture->stopping || capture->rebuilding || capture->failed || capture->sink == NULL) {
+        pthread_mutex_unlock(&capture->lock);
+        return;
+    }
     const AudioStreamBasicDescription* format = &capture->source_format;
     if (format->mChannelsPerFrame == 0) {
         pthread_mutex_unlock(&capture->lock);
@@ -830,6 +828,8 @@ static int lm_tap_create_aggregate(lm_macos_capture* capture, char* error_text, 
     return 0;
 }
 
+static int lm_tap_stop_io(lm_macos_capture* capture);
+
 // lm_tap_start_io starts the IO cycle of the current aggregate device.
 static int lm_tap_start_io(lm_macos_capture* capture, char* error_text, size_t error_size)
 {
@@ -847,51 +847,89 @@ static int lm_tap_start_io(lm_macos_capture* capture, char* error_text, size_t e
     status = AudioDeviceStart(capture->aggregate_id, capture->proc_id);
     if (status != noErr) {
         lm_macos_error(error_text, error_size, [NSString stringWithFormat:@"Не удалось запустить захват системного звука (OSStatus=%d)", (int)status]);
-        AudioDeviceDestroyIOProcID(capture->aggregate_id, capture->proc_id);
-        capture->proc_id = NULL;
+        pthread_mutex_lock(&capture->lock);
+        lm_macos_capture_fail(capture, error_text);
+        pthread_mutex_unlock(&capture->lock);
+        // Start may already have invoked IO before returning an error. Retain
+        // proc_id if Destroy fails, so a later Stop cannot mistake it for gone.
+        if (lm_tap_stop_io(capture) != 0) {
+            lm_macos_error(error_text, error_size, @"CoreAudio start failed and IOProc could not be released; restart LocalMeetAssist");
+        }
         return -1;
     }
     return 0;
 }
 
-// lm_tap_stop_io stops and releases the IO cycle, keeping the aggregate device.
-static void lm_tap_stop_io(lm_macos_capture* capture)
+// Called only by the lifecycle queue after start, never under capture->lock:
+// CoreAudio can wait for an in-flight callback that needs that mutex.
+static int lm_tap_stop_io(lm_macos_capture* capture)
 {
     if (capture->proc_id != NULL && capture->aggregate_id != kAudioObjectUnknown) {
-        AudioDeviceStop(capture->aggregate_id, capture->proc_id);
-        AudioDeviceDestroyIOProcID(capture->aggregate_id, capture->proc_id);
+        OSStatus stopped = AudioDeviceStop(capture->aggregate_id, capture->proc_id);
+        OSStatus destroyed = AudioDeviceDestroyIOProcID(capture->aggregate_id, capture->proc_id);
+        if (destroyed != noErr) {
+            fprintf(stderr, "system audio tap: cannot destroy IOProc (stop=%d, destroy=%d); restart the application\n", (int)stopped, (int)destroyed);
+            return -1;
+        }
         capture->proc_id = NULL;
     }
+    return 0;
 }
 
 // lm_tap_rebuild follows a change of the default output device: the aggregate is
 // rebuilt on the new device while the tap and the WAV sink stay in place.
 static void lm_tap_rebuild(lm_macos_capture* capture)
 {
+    // Listener callbacks and teardown are serialized on capture->queue. The
+    // audio mutex protects only shared callback state, not CoreAudio calls.
     pthread_mutex_lock(&capture->lock);
+    int unavailable = capture->stopping || capture->sink == NULL;
+    pthread_mutex_unlock(&capture->lock);
+    if (unavailable) return;
+
     NSString* current = lm_tap_default_output_uid();
     int unchanged = current != nil && capture->device_uid != nil && [current isEqualToString:capture->device_uid];
-    if (!unchanged && !capture->stopping && capture->sink != NULL) {
-        lm_tap_stop_io(capture);
+    if (unchanged) return;
+    pthread_mutex_lock(&capture->lock);
+    if (capture->stopping || capture->sink == NULL) {
+        pthread_mutex_unlock(&capture->lock);
+        return;
+    }
+    capture->rebuilding = 1;
+    pthread_mutex_unlock(&capture->lock);
+
+    char error[512] = {0};
+    uint64_t rebuild_started = mach_absolute_time();
+    int failed = lm_tap_stop_io(capture);
+    if (failed != 0) {
+        snprintf(error, sizeof(error), "CoreAudio IOProc did not stop; restart the application");
+    } else {
         if (capture->aggregate_id != kAudioObjectUnknown) {
             AudioHardwareDestroyAggregateDevice(capture->aggregate_id);
             capture->aggregate_id = kAudioObjectUnknown;
         }
-        char error[512] = {0};
-        uint64_t rebuild_started = mach_absolute_time();
-        if (lm_tap_create_aggregate(capture, error, sizeof(error)) != 0) {
-            lm_macos_capture_fail(capture, error);
-        } else if (lm_tap_start_io(capture, error, sizeof(error)) != 0) {
-            lm_macos_capture_fail(capture, error);
-        } else {
-            // Пока агрегат пересоздавался, звук не захватывался. Дописываем эту
-            // паузу тишиной, иначе дорожка сдвинется относительно встречи.
-            double downtime = (double)(mach_absolute_time() - rebuild_started) / lm_tap_ticks_per_second();
-            if (downtime > 0.02 && capture->input_rate > 0) {
-                lm_tap_write_silence(capture, (size_t)(downtime * capture->input_rate));
-            }
-        }
+        failed = lm_tap_create_aggregate(capture, error, sizeof(error));
+        pthread_mutex_lock(&capture->lock);
+        int stopping = capture->stopping;
+        pthread_mutex_unlock(&capture->lock);
+        // Start can synchronously invoke the callback. Keep it gated until the
+        // new format is ready and the capture gap has been padded.
+        if (failed == 0 && !stopping) failed = lm_tap_start_io(capture, error, sizeof(error));
     }
+    pthread_mutex_lock(&capture->lock);
+    if (failed != 0) {
+        lm_macos_capture_fail(capture, error);
+    } else if (!capture->stopping) {
+        double downtime = (double)(mach_absolute_time() - rebuild_started) / lm_tap_ticks_per_second();
+        if (downtime > 0.02 && capture->input_rate > 0) {
+            lm_tap_write_silence(capture, (size_t)(downtime * capture->input_rate));
+        }
+        // The gap has already been padded: do not count it a second time in
+        // the first callback on the new device.
+        capture->last_host_time = 0;
+        capture->last_progress_host = mach_absolute_time();
+    }
+    capture->rebuilding = 0;
     pthread_mutex_unlock(&capture->lock);
 }
 
@@ -910,6 +948,10 @@ static void lm_tap_free(lm_macos_capture* capture)
     if (capture->device_uid != nil) {
         [capture->device_uid release];
         capture->device_uid = nil;
+    }
+    if (capture->listener_context != nil) {
+        [capture->listener_context release];
+        capture->listener_context = nil;
     }
     if (capture->queue != NULL) {
         dispatch_release(capture->queue);
@@ -1001,23 +1043,38 @@ void* lm_macos_system_start(const char* path, unsigned int sample_rate, unsigned
             }
             if (lm_tap_start_io(capture, aggregate_error, sizeof(aggregate_error)) != 0) {
                 lm_macos_error(error_text, error_size, [NSString stringWithUTF8String:aggregate_error]);
-                AudioHardwareDestroyAggregateDevice(capture->aggregate_id);
-                AudioHardwareDestroyProcessTap(capture->tap_id);
-                lm_platform_wav_close(capture->sink);
+                pthread_mutex_lock(&capture->lock);
+                capture->stopping = 1;
+                void* sink = capture->sink;
                 capture->sink = NULL;
-                lm_tap_free(capture);
+                pthread_mutex_unlock(&capture->lock);
+                lm_platform_wav_close(sink);
+                if (capture->proc_id == NULL) {
+                    AudioHardwareDestroyAggregateDevice(capture->aggregate_id);
+                    AudioHardwareDestroyProcessTap(capture->tap_id);
+                    lm_tap_free(capture);
+                }
+                // A failed IOProc teardown still owns its callback's capture
+                // pointer. Quarantine it, as in Stop, rather than freeing it.
                 return NULL;
             }
 
+            pthread_mutex_lock(&capture->lock);
             capture->last_progress_frames = capture->frames_written;
             capture->last_progress_host = mach_absolute_time();
+            pthread_mutex_unlock(&capture->lock);
 
             // Смена устройства вывода не должна обрывать запись: пересобираем
             // агрегатное устройство на новом устройстве, тап и WAV остаются.
             AudioObjectPropertyAddress device_address = {kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+            LMAudioTapListenerContext* context = [[LMAudioTapListenerContext alloc] init];
+            context->capture = capture;
+            context->queue = capture->queue;
+            dispatch_retain(context->queue);
+            capture->listener_context = context;
             capture->device_listener = [^(UInt32 count, const AudioObjectPropertyAddress* addresses) {
                 (void)count; (void)addresses;
-                lm_tap_rebuild(capture);
+                if (context->capture != NULL) lm_tap_rebuild(context->capture);
             } copy];
             AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &device_address, capture->queue, capture->device_listener);
             return capture;
@@ -1032,32 +1089,54 @@ int lm_macos_system_stop(void* opaque, char* error_text, size_t error_size)
     if (opaque == NULL) return 0;
     lm_macos_capture* capture = (lm_macos_capture*)opaque;
     pthread_mutex_lock(&capture->lock);
-    // Сначала запрещаем пересборку: слушатель мог уже поставить блок в очередь.
     capture->stopping = 1;
+    pthread_mutex_unlock(&capture->lock);
+
+    // Unregister off the lifecycle queue and off the callback mutex. Removing a
+    // listener can wait for an in-flight listener, just as Stop can wait for IO.
     if (capture->device_listener != nil) {
         AudioObjectPropertyAddress device_address = {kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
-        AudioObjectRemovePropertyListenerBlock(kAudioObjectSystemObject, &device_address, capture->queue, capture->device_listener);
+        OSStatus removed = AudioObjectRemovePropertyListenerBlock(kAudioObjectSystemObject, &device_address, capture->queue, capture->device_listener);
+        if (removed != noErr) {
+            fprintf(stderr, "system audio tap: cannot remove device listener (OSStatus=%d); disabling its context\n", (int)removed);
+        }
+    }
+    __block int io_error = 0;
+    // This function is called by the Go/native stop thread, never this queue.
+    // Finish any rebuild before teardown; late listener blocks see NULL.
+    dispatch_sync(capture->queue, ^{
+        if (capture->listener_context != nil) capture->listener_context->capture = NULL;
+        io_error = lm_tap_stop_io(capture);
+        if (io_error == 0) {
+            if (capture->aggregate_id != kAudioObjectUnknown) {
+                AudioHardwareDestroyAggregateDevice(capture->aggregate_id);
+                capture->aggregate_id = kAudioObjectUnknown;
+            }
+            if (capture->tap_id != kAudioObjectUnknown) {
+                AudioHardwareDestroyProcessTap(capture->tap_id);
+                capture->tap_id = kAudioObjectUnknown;
+            }
+        }
+    });
+    if (capture->device_listener != nil) {
         Block_release(capture->device_listener);
         capture->device_listener = nil;
     }
-    lm_tap_stop_io(capture);
-    if (capture->aggregate_id != kAudioObjectUnknown) {
-        AudioHardwareDestroyAggregateDevice(capture->aggregate_id);
-        capture->aggregate_id = kAudioObjectUnknown;
-    }
-    if (capture->tap_id != kAudioObjectUnknown) {
-        AudioHardwareDestroyProcessTap(capture->tap_id);
-        capture->tap_id = kAudioObjectUnknown;
-    }
-    pthread_mutex_unlock(&capture->lock);
-    // Дренируем очередь: блок смены устройства мог быть уже запущен, и он не
-    // должен работать с освобождённой памятью.
-    dispatch_sync(capture->queue, ^{});
+    pthread_mutex_lock(&capture->lock);
     int callback_failed = capture->failed;
     char callback_reason[sizeof(capture->failure_reason)];
     snprintf(callback_reason, sizeof(callback_reason), "%s", capture->failure_reason);
-    int wav_error = lm_platform_wav_close(capture->sink);
+    void* sink = capture->sink;
     capture->sink = NULL;
+    pthread_mutex_unlock(&capture->lock);
+    int wav_error = lm_platform_wav_close(sink);
+    if (io_error != 0) {
+        // CoreAudio did not prove that callbacks stopped. They are gated by
+        // stopping, but still reference this object: quarantine it instead of
+        // freeing memory underneath them. The microphone can still close.
+        lm_macos_error(error_text, error_size, @"CoreAudio IOProc did not stop; restart LocalMeetAssist to release the remaining audio resources");
+        return -1;
+    }
     lm_tap_free(capture);
     int failed = callback_failed || wav_error != 0;
     if (failed && error_text != NULL && error_text[0] == '\0') {
