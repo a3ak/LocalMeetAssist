@@ -23,9 +23,7 @@ jobs:
   # перетаскиванием, разрешение на микрофон запрашивается один раз.
   macos-app:
     name: macOS app и dmg
-    # macos-15 is ARM64 and can be capacity constrained. Intel hosts can
-    # build both universal slices and avoid the ARM runner acquisition timeout.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
 
