@@ -36,6 +36,41 @@ func TestExampleConfigLoads(t *testing.T) {
 	if !cfg.ConferenceDetection.Enabled {
 		t.Fatal("conference detection must be enabled by default")
 	}
+	if got, want := cfg.Diarization.ClusterThreshold, Defaults().Diarization.ClusterThreshold; got != want {
+		t.Fatalf("example cluster threshold = %v, want default %v", got, want)
+	}
+}
+
+func TestDiarizationClusterThresholdDefaultAndOverrides(t *testing.T) {
+	if got := Defaults().Diarization.ClusterThreshold; got != 0.45 {
+		t.Fatalf("default cluster threshold = %v, want 0.45 to prefer separate speakers", got)
+	}
+	for _, tc := range []struct {
+		name string
+		body string
+		want float64
+	}{
+		{name: "missing config", want: 0.45},
+		{name: "omitted setting", body: "[diarization]\nnum_speakers = 0\n", want: 0.45},
+		{name: "explicit existing value", body: "[diarization]\ncluster_threshold = 0.60\n", want: 0.60},
+		{name: "legacy engine fallback", body: "[diarization]\nengine = \"sherpa-onnx-cli\"\ncluster_threshold = 0.85\n", want: 0.45},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.toml")
+			if tc.body != "" {
+				if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg, err := Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := cfg.Diarization.ClusterThreshold; got != tc.want {
+				t.Fatalf("cluster threshold = %v, want %v", got, tc.want)
+			}
+		})
+	}
 }
 
 func TestLoadOverridesDefaults(t *testing.T) {

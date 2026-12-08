@@ -1301,10 +1301,9 @@ function renderSpeakers(items, artifacts, uid) {
     confirm: new Set(),
     reject: new Set(),
     selected: new Set(),
-    // Якорь Shift-выделения: фрагмент, от которого считается диапазон.
+    // Якорь Shift-выделения всегда указывает на ещё выбранную реплику.
     anchor: null,
-    // Shift-клик, после которого браузер может сам переключить флажок: одно
-    // такое переключение гасится, чтобы не выкинуть фрагмент из диапазона.
+    // Защита от браузерного переключения checkbox после Shift-клика.
     pendingRange: false,
     draggedAt: 0,
     artifacts,
@@ -1365,6 +1364,7 @@ function speakerCard(speaker) {
     : (editor.items.some((item) => (item.fragments || []).length > 0) ? t("speakers.noFragments") : t("speakers.oldFragments"));
   // Контейнер фрагментов есть всегда, даже пустой: иначе перетаскивание и
   // кнопка «Переместить выбранные» не находят, куда положить фрагмент.
+  const fragmentActions = `<label class="speaker-select-all"><input class="speaker-fragments-select-all" type="checkbox"> ${t("speakers.selectAllFragments")}</label>`;
   const fragmentHTML = fragments.length
     ? `<div class="speaker-fragments-head"><span>${t("speakers.fragments", { n: fragments.length })}</span><small>${t("speakers.fragmentsHint")}</small></div><div class="speaker-fragments">${fragments.map((fragment) => {
         const start = Math.max(0, Number(fragment.start_ms || 0) / 1000 - 0.15);
@@ -1374,7 +1374,14 @@ function speakerCard(speaker) {
         return `<div class="speaker-fragment" draggable="true" data-fragment-id="${esc(fragment.id)}" data-source-speaker="${esc(speaker.id)}"><input class="fragment-select" type="checkbox" aria-label="${t("speakers.fragmentSelect")}"><button type="button" class="ghost play-fragment" data-url="${esc(url)}" data-start="${start}" data-end="${end}" ${url ? "" : "disabled"}>▶</button><div><div class="fragment-time">${clockMS(fragment.start_ms)}–${clockMS(fragment.end_ms)}</div><div class="fragment-text" title="${esc(fragment.text || "")}">${esc(fragment.text || t("speakers.noText"))}</div></div></div>`;
       }).join("")}</div>`
     : `<div class="hint speaker-hint">${emptyHint}</div><div class="speaker-fragments"></div>`;
-  node.innerHTML = `<div class="speaker-info"><strong class="speaker-card-title" draggable="true" title="${t("speakers.dragTitle")}">${esc(speaker.id)}</strong><div class="meta">${esc(speaker.source)}</div>${fragmentHTML}</div><div class="speaker-name"><input value="${esc(speaker.display_name)}" aria-label="${t("speakers.nameLabel", { id: esc(speaker.id) })}">${speakerVoiceHTML(speaker)}</div>`;
+  node.innerHTML = `<div class="speaker-info"><strong class="speaker-card-title" draggable="true" title="${t("speakers.dragTitle")}">${esc(speaker.id)}</strong><div class="meta">${esc(speaker.source)}</div>${fragmentActions}${fragmentHTML}</div><div class="speaker-name"><input value="${esc(speaker.display_name)}" aria-label="${t("speakers.nameLabel", { id: esc(speaker.id) })}">${speakerVoiceHTML(speaker)}</div>`;
+  const selectAll = node.querySelector(".speaker-fragments-select-all");
+  selectAll.disabled = fragments.length === 0;
+  selectAll.addEventListener("change", () => {
+    // Use current DOM ownership: fragments may have been moved since rendering.
+    node.querySelectorAll(".speaker-fragment").forEach((fragment) => setFragmentSelected(fragment, selectAll.checked));
+    updateSpeakerEditorStatus();
+  });
   const nameInput = node.querySelector(".speaker-name input");
   const originalName = speaker.display_name;
   nameInput.addEventListener("input", () => {
@@ -1435,7 +1442,6 @@ function speakerCard(speaker) {
         extendSpeakerSelection(editor.anchor, fragment.dataset.fragmentId);
         return;
       }
-      editor.anchor = fragment.dataset.fragmentId;
     });
     checkbox.addEventListener("change", () => {
       const editor = state.speakerEditor;
@@ -1447,9 +1453,7 @@ function speakerCard(speaker) {
         checkbox.checked = editor.selected.has(fragment.dataset.fragmentId);
         return;
       }
-      if (checkbox.checked) editor.selected.add(fragment.dataset.fragmentId);
-      else editor.selected.delete(fragment.dataset.fragmentId);
-      editor.anchor = fragment.dataset.fragmentId;
+      setFragmentSelected(fragment, checkbox.checked);
       updateSpeakerEditorStatus();
     });
     // Клик по самой реплике тоже выбирает фрагмент: попасть в маленький флажок
@@ -1472,6 +1476,7 @@ function speakerCard(speaker) {
       }
       state.speakerEditor.draggedAt = Date.now();
       state.speakerEditor.anchor = fragment.dataset.fragmentId;
+      updateSpeakerEditorStatus();
       event.dataTransfer.setData("application/x-localmeetassist-fragments", JSON.stringify([...state.speakerEditor.selected]));
       event.dataTransfer.effectAllowed = "move";
       fragment.classList.add("dragging");
@@ -1518,8 +1523,16 @@ function setFragmentSelected(fragment, selected) {
   const id = fragment.dataset.fragmentId;
   const checkbox = fragment.querySelector(".fragment-select");
   if (checkbox) checkbox.checked = selected;
-  if (selected) editor.selected.add(id);
-  else editor.selected.delete(id);
+  if (selected) {
+    // Set iteration order records selection history, not the last click.
+    if (!editor.selected.has(id)) {
+      editor.selected.add(id);
+      editor.anchor = id;
+    }
+  } else {
+    editor.selected.delete(id);
+  }
+  if (!editor.selected.has(editor.anchor)) editor.anchor = [...editor.selected].at(-1) || null;
 }
 
 // selectSpeakerFragmentRange selects every fragment between two fragments,
@@ -1527,6 +1540,8 @@ function setFragmentSelected(fragment, selected) {
 // speaker in one Shift-click. A missing anchor falls back to the clicked
 // fragment alone instead of dropping the range.
 function selectSpeakerFragmentRange(fromID, toID) {
+  const editor = state.speakerEditor;
+  if (!editor) return false;
   const nodes = speakerFragmentNodes();
   const to = nodes.findIndex((node) => node.dataset.fragmentId === toID);
   if (to < 0) return false;
@@ -1534,6 +1549,7 @@ function selectSpeakerFragmentRange(fromID, toID) {
   const start = from < 0 ? to : Math.min(from, to);
   const finish = from < 0 ? to : Math.max(from, to);
   for (let index = start; index <= finish; index += 1) setFragmentSelected(nodes[index], true);
+  editor.anchor = editor.selected.has(fromID) ? fromID : toID;
   updateSpeakerEditorStatus();
   return true;
 }
@@ -1563,7 +1579,6 @@ function toggleSpeakerFragment(fragment, extend) {
     extendSpeakerSelection(editor.anchor, id);
     return;
   }
-  editor.anchor = id;
   setFragmentSelected(fragment, !editor.selected.has(id));
   updateSpeakerEditorStatus();
 }
@@ -1624,6 +1639,15 @@ function markSpeakerEditorDirty() {
 function updateSpeakerEditorStatus() {
   const editor = state.speakerEditor;
   if (!editor) return;
+  document.querySelectorAll("#speakersList .speaker").forEach((card) => {
+    const selectAll = card.querySelector(".speaker-fragments-select-all");
+    if (!selectAll) return;
+    const fragments = [...card.querySelectorAll(".speaker-fragment")];
+    const selectedCount = fragments.filter((fragment) => editor.selected.has(fragment.dataset.fragmentId)).length;
+    selectAll.disabled = fragments.length === 0;
+    selectAll.checked = fragments.length > 0 && selectedCount === fragments.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < fragments.length;
+  });
   const changes = editor.assignments.size + editor.merges.size + editor.creates.size + editor.confirm.size + editor.reject.size + editor.personIDs.size + [...editor.names].filter(([id, name]) => editor.items.find((item) => item.id === id)?.display_name !== name).length;
   $("#speakerDirtyText").textContent = changes ? t("speakers.dirtyCount", { n: changes }) : t("speakers.selectedCount", { n: editor.selected.size });
   $("#saveSpeakerChanges").disabled = changes === 0;
@@ -1666,7 +1690,7 @@ function moveSpeakerFragments(ids, targetID) {
     targetNode.appendChild(fragment);
     // Подсказка «новый спикер» или «фрагменты недоступны» больше не нужна.
     targetNode.closest(".speaker")?.querySelector(".speaker-hint")?.classList.add("hidden");
-    editor.selected.delete(id);
+    setFragmentSelected(fragment, false);
   });
   markSpeakerEditorDirty();
 }

@@ -6,7 +6,9 @@ import (
 	"time"
 )
 
-var repetitionCleanupInfo = regexp.MustCompile(`^removed [0-9]+ mass repetitions of a short Whisper hypothesis in the (system|mixed) transcript\.$`)
+var transcriptionCleanupInfo = regexp.MustCompile(
+	`^(removed [0-9]+ mass repetitions of a short Whisper hypothesis in the (system|mixed)` +
+		`|collapsed [0-9]+ repeated token runs inside Whisper hypotheses in the (microphone|system|mixed)) transcript\.$`)
 
 // normalizeTranscriptionInfo repairs statuses written before repetition cleanup
 // became informational. Match only the exact old messages: real warnings and
@@ -25,7 +27,7 @@ func (s *Server) normalizeTranscriptionInfo() int {
 		}
 		var warnings, information []string
 		for _, line := range strings.Split(meeting.LastError, "\n") {
-			if repetitionCleanupInfo.MatchString(strings.TrimSpace(line)) {
+			if transcriptionCleanupInfo.MatchString(strings.TrimSpace(line)) {
 				information = append(information, strings.TrimSpace(line))
 			} else if strings.TrimSpace(line) != "" {
 				warnings = append(warnings, line)

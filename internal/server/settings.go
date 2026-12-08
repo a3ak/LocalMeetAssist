@@ -280,7 +280,7 @@ func settingsSchema(cfg config.Config, modelChoices map[string][]settingOption) 
 			selectSetting("diarization.engine", "Движок", "Выполняется в процессе LocalMeetAssist без CLI.", cfg.Diarization.Engine, option("pyannote-wespeaker-onnx", "PyAnnote + WeSpeaker ONNX")),
 			modelField("diarization.segmentation_model", "Модель сегментации", "Скачанные модели сегментации; серые пункты ещё не загружены.", cfg.Diarization.SegmentationModel, modelChoices["diarization.segmentation_model"]),
 			modelField("diarization.embedding_model", "Модель голосовых признаков", "Скачанные модели голосовых признаков; серые пункты ещё не загружены. На разных записях точнее разделяют разные модели.", cfg.Diarization.EmbeddingModel, modelChoices["diarization.embedding_model"]),
-			floatSetting("diarization.cluster_threshold", "Порог косинусного расстояния", "Без заданного количества участников голоса объединяются, пока расстояние не превышает порог.", cfg.Diarization.ClusterThreshold),
+			floatSetting("diarization.cluster_threshold", "Порог косинусного расстояния", "Без заданного количества участников меньшее значение разделяет голоса строже (больше спикеров), большее чаще объединяет их. По умолчанию 0.45: проще объединить лишних спикеров, чем разделять смешанные реплики.", cfg.Diarization.ClusterThreshold),
 			intSetting("diarization.max_auto_speakers", "Максимум при auto", "Защита от появления десятков ложных спикеров.", cfg.Diarization.MaxAutoSpeakers),
 			boolSetting("diarization.microphone_enabled", "Диаризовать микрофон", "Обычно выключено: владелец определяется по отдельному потоку.", cfg.Diarization.MicrophoneEnabled),
 			intSetting("diarization.timeout_seconds", "Таймаут, сек", "Максимальное время диаризации.", cfg.Diarization.TimeoutSeconds),

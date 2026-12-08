@@ -488,7 +488,9 @@ func Defaults() Config {
 		Diarization: Diarization{
 			AutoRun: false, Engine: "pyannote-wespeaker-onnx",
 			SegmentationModel: "./models/diarization/pyannote-segmentation-3/model.onnx", EmbeddingModel: "./models/diarization/wespeaker-resnet34-lm/voxceleb_resnet34_LM.onnx",
-			NumSpeakers: 0, ClusterThreshold: 0.60, TimeoutSeconds: 3600, MaxAutoSpeakers: 16, NumThreads: 4, GigaAMBackend: "onnx",
+			// Lower cosine distance means fewer automatic merges: prefer splitting
+			// one identity over mixing different people, which is harder to fix.
+			NumSpeakers: 0, ClusterThreshold: 0.45, TimeoutSeconds: 3600, MaxAutoSpeakers: 16, NumThreads: 4, GigaAMBackend: "onnx",
 			RememberSpeakers: false, VoiceAutoThreshold: 0.80, VoiceSuggestThreshold: 0.62,
 		},
 		Models: Models{DownloadTimeoutSeconds: 7200,

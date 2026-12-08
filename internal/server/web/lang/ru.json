@@ -159,6 +159,7 @@
   "speakers.fragments": "Фрагменты: {n}",
   "speakers.fragmentsHint": "Можно выделять, Shift — диапазон, и перетаскивать",
   "speakers.fragmentSelect": "Выбрать фрагмент",
+  "speakers.selectAllFragments": "Выбрать все реплики спикера",
   "speakers.noText": "Без текста",
   "speakers.oldFragments": "Фрагменты старой обработки недоступны. Для Drag&Drop повторите диаризацию.",
   "speakers.nameLabel": "Имя {id}",

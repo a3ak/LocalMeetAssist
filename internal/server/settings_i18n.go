@@ -165,7 +165,7 @@ var settingFieldsEN = map[string]settingTextEN{
 	"diarization.embedding_model":         {"Voice embedding model", "Downloaded voice embedding models; grey entries are not downloaded yet. Different models separate speakers better on different recordings."},
 	"diarization.voice_auto_threshold":    {"Auto-name threshold", "Minimum similarity for filling a name automatically. Calculated from confirmed and rejected suggestions; applied manually."},
 	"diarization.voice_suggest_threshold": {"Suggestion threshold", "Minimum similarity for showing a suggestion without filling the name. Must not exceed the auto-name threshold."},
-	"diarization.cluster_threshold":       {"Cosine distance threshold", "Without a fixed participant count, voices are merged while the distance stays below the threshold."},
+	"diarization.cluster_threshold":       {"Cosine distance threshold", "Without a fixed participant count, lower values separate voices more strictly (more speakers); higher values merge them more often. Default: 0.45, favoring extra speakers that can be merged over mixed utterances that must be split."},
 	"diarization.max_auto_speakers":       {"Maximum with auto", "Protection against dozens of false speakers."},
 	"diarization.microphone_enabled":      {"Diarize microphone", "Usually off: the owner is identified by the separate stream."},
 	"diarization.timeout_seconds":         {"Timeout, sec", "Maximum diarization time."},

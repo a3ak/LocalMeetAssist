@@ -321,9 +321,8 @@ func (r *Runner) runWithTranscriber(ctx context.Context, uid string, plan runPla
 				var dropped int
 				micSegments, dropped = collapseRepeatedTokenRuns(micSegments, 2, 5)
 				if dropped > 0 {
-					warning := fmt.Sprintf("collapsed %d repeated token runs inside Whisper hypotheses in the microphone transcript.", dropped)
-					warnings = append(warnings, warning)
-					r.logger.Printf("transcription repeated hallucinations removed uid=%s source=microphone dropped=%d", uid, dropped)
+					// Successful token repair is informational, like short-phrase cleanup.
+					r.logger.Printf("transcription repeated tokens collapsed uid=%s source=microphone dropped_tokens=%d", uid, dropped)
 				}
 				micSegments, dropped = suppressDegenerateRuns(micSegments, 4)
 				if dropped > 0 {
@@ -359,8 +358,7 @@ func (r *Runner) runWithTranscriber(ctx context.Context, uid string, plan runPla
 				var tokenDrops int
 				sysSegments, tokenDrops = collapseRepeatedTokenRuns(sysSegments, 2, 5)
 				if tokenDrops > 0 {
-					warning := fmt.Sprintf("collapsed %d repeated token runs inside Whisper hypotheses in the system transcript.", tokenDrops)
-					warnings = append(warnings, warning)
+					r.logger.Printf("transcription repeated tokens collapsed uid=%s source=system dropped_tokens=%d", uid, tokenDrops)
 				}
 				sysSegments, tokenDrops = suppressDegenerateRuns(sysSegments, 4)
 				if tokenDrops > 0 {
@@ -418,8 +416,7 @@ func (r *Runner) runWithTranscriber(ctx context.Context, uid string, plan runPla
 					var tokenDrops int
 					mixedSegments, tokenDrops = collapseRepeatedTokenRuns(mixedSegments, 2, 5)
 					if tokenDrops > 0 {
-						warning := fmt.Sprintf("collapsed %d repeated token runs inside Whisper hypotheses in the mixed transcript.", tokenDrops)
-						warnings = append(warnings, warning)
+						r.logger.Printf("transcription repeated tokens collapsed uid=%s source=mixed dropped_tokens=%d", uid, tokenDrops)
 					}
 					mixedSegments, tokenDrops = suppressDegenerateRuns(mixedSegments, 4)
 					if tokenDrops > 0 {

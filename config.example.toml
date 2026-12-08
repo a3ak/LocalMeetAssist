@@ -104,7 +104,10 @@ embedding_model = "./models/diarization/wespeaker-resnet34-lm/voxceleb_resnet34_
 # Если во встрече задано количество участников, оно имеет приоритет.
 # Для system.wav из него автоматически вычитается владелец микрофона.
 num_speakers = 0
-cluster_threshold = 0.60
+# Порог косинусного расстояния (1 − сходство) для автоматического числа спикеров.
+# Ниже — больше отдельных спикеров; выше — больше объединений.
+# По умолчанию предпочитаем лишнее разделение: спикеров проще объединить вручную.
+cluster_threshold = 0.45
 max_auto_speakers = 16
 microphone_enabled = false
 timeout_seconds = 3600

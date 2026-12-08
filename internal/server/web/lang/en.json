@@ -159,6 +159,7 @@
   "speakers.fragments": "Fragments: {n}",
   "speakers.fragmentsHint": "Select with a click, Shift for a range, drag to move",
   "speakers.fragmentSelect": "Select fragment",
+  "speakers.selectAllFragments": "Select all speaker utterances",
   "speakers.noText": "No text",
   "speakers.oldFragments": "Fragments from older processing are unavailable. Re-run diarization for drag & drop.",
   "speakers.nameLabel": "Name {id}",
