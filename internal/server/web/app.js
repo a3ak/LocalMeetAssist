@@ -1319,7 +1319,7 @@ function renderSpeakers(items, artifacts, uid) {
 }
 
 // speakerVoiceHTML renders the automatic name badge, confirmation actions and
-// profile suggestions under the name input.
+// profile suggestions beside the name input in the shared field.
 function speakerVoiceHTML(speaker) {
   const auto = speaker.name_source === "auto" && speaker.person_id;
   const saved = speaker.name_source === "manual" && speaker.person_id;
@@ -1376,7 +1376,7 @@ function speakerCard(speaker) {
         return `<div class="speaker-fragment" draggable="true" data-fragment-id="${esc(fragment.id)}" data-source-speaker="${esc(speaker.id)}"><input class="fragment-select" type="checkbox" aria-label="${t("speakers.fragmentSelect")}"><button type="button" class="ghost play-fragment" data-url="${esc(url)}" data-start="${start}" data-end="${end}" ${url ? "" : "disabled"}>▶</button><div class="fragment-content"><div class="fragment-time">${clockMS(fragment.start_ms)}–${clockMS(fragment.end_ms)}</div><div class="fragment-text" title="${esc(fragment.text || "")}">${esc(fragment.text || t("speakers.noText"))}</div></div></div>`;
       }).join("")}</div>`
     : `<div class="hint speaker-hint">${emptyHint}</div><div class="speaker-fragments"></div>`;
-  node.innerHTML = `<div class="speaker-card-head"><div class="speaker-info"><strong class="speaker-card-title" draggable="true" title="${t("speakers.dragTitle")}">${esc(speaker.id)}</strong><span class="meta speaker-source">${esc(speaker.source)}</span></div><div class="speaker-name"><input value="${esc(speaker.display_name)}" aria-label="${t("speakers.nameLabel", { id: esc(speaker.id) })}">${speakerVoiceHTML(speaker)}</div></div>${fragmentActions}${fragmentHTML}`;
+  node.innerHTML = `<div class="speaker-card-head"><div class="speaker-info"><strong class="speaker-card-title" draggable="true" title="${t("speakers.dragTitle")}">${esc(speaker.id)}</strong><span class="meta speaker-source">${esc(speaker.source)}</span></div><div class="speaker-name"><div class="speaker-name-field"><input value="${esc(speaker.display_name)}" aria-label="${t("speakers.nameLabel", { id: esc(speaker.id) })}">${speakerVoiceHTML(speaker)}</div></div></div>${fragmentActions}${fragmentHTML}`;
   const selectAll = node.querySelector(".speaker-fragments-select-all");
   selectAll.disabled = fragments.length === 0;
   selectAll.addEventListener("change", () => {

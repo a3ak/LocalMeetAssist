@@ -190,8 +190,13 @@ main{padding:10px}
 .speaker-card-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .speaker-card-head .speaker-info{display:flex;align-items:center;gap:8px;flex:0 1 auto;padding-top:8px;flex-wrap:wrap}
 .speaker-source{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--surface);color:var(--muted)}
-.speaker-card-head .speaker-name{flex:1 1 240px;min-width:0;max-width:520px}
-.speaker-card-head .speaker-name input{min-width:0;padding:8px 10px}
+.speaker-card-head .speaker-name{flex:1 1 300px;min-width:0}
+.speaker-name-field{display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--input);padding:0 8px 0 0}
+.speaker-name-field:focus-within{outline:3px solid color-mix(in srgb,var(--accent) 24%,transparent);border-color:var(--accent)}
+.speaker-card-head .speaker-name-field input{flex:1 1 160px;width:0;min-width:90px;padding:8px 10px;border:0;background:transparent;outline:0}
+.speaker-name-field .speaker-voice{flex:0 1 auto;min-width:0;justify-content:flex-end;gap:5px}
+.speaker-name-field .voice-suggestion{max-width:220px;min-height:24px;padding:2px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.speaker-name-field .speaker-voice .small{min-height:24px;padding:2px 6px;font-size:11px}
 #speakersList .speaker.drag-over{border-color:var(--accent);background:var(--accent2)}
 #speakersList .speaker.merged-away{display:none}
 .speaker-info{min-width:0}
@@ -237,7 +242,7 @@ main{padding:10px}
 #speakersList label.speaker-select-all{display:inline-flex;flex-direction:row;align-items:center;gap:7px;margin:0;font-size:12px;font-weight:500;cursor:pointer}
 #speakersList input[type=checkbox]{width:16px;min-width:16px;max-width:16px;height:16px;padding:0;margin:0;flex:0 0 16px;justify-self:start;accent-color:var(--accent);cursor:pointer}
 .speaker-fragments{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow:auto;min-width:0}
-.speaker-fragments-head{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.speaker-fragments-head{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:0 10px;color:var(--muted);font-size:12px}
 .speaker-fragments-head small{font-size:11px}
 .speaker-fragment-count{font-variant-numeric:tabular-nums;white-space:nowrap}
 .speaker-fragment{display:grid;grid-template-columns:16px 30px minmax(0,1fr);gap:9px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:grab}
