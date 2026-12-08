@@ -1366,17 +1366,17 @@ function speakerCard(speaker) {
     : (editor.items.some((item) => (item.fragments || []).length > 0) ? t("speakers.noFragments") : t("speakers.oldFragments"));
   // Контейнер фрагментов есть всегда, даже пустой: иначе перетаскивание и
   // кнопка «Переместить выбранные» не находят, куда положить фрагмент.
-  const fragmentActions = `<label class="speaker-select-all"><input class="speaker-fragments-select-all" type="checkbox"> ${t("speakers.selectAllFragments")}</label>`;
+  const fragmentActions = `<div class="speaker-fragments-head"><label class="speaker-select-all"><input class="speaker-fragments-select-all" type="checkbox"><span>${t("speakers.selectAllFragments")}</span></label><span class="speaker-fragment-count">${t("speakers.fragments", { n: fragments.length })}</span><small>${t("speakers.fragmentsHint")}</small></div>`;
   const fragmentHTML = fragments.length
-    ? `<div class="speaker-fragments-head"><span>${t("speakers.fragments", { n: fragments.length })}</span><small>${t("speakers.fragmentsHint")}</small></div><div class="speaker-fragments">${fragments.map((fragment) => {
+    ? `<div class="speaker-fragments">${fragments.map((fragment) => {
         const start = Math.max(0, Number(fragment.start_ms || 0) / 1000 - 0.15);
         const end = Math.min(start + 20, Math.max(start + 0.5, Number(fragment.end_ms || 0) / 1000 + 0.2));
         const fragmentSource = preferredAudioArtifact(editor.artifacts, fragment.source) || source;
         const url = fragmentSource ? audioArtifactURL(editor.uid, fragmentSource) : "";
-        return `<div class="speaker-fragment" draggable="true" data-fragment-id="${esc(fragment.id)}" data-source-speaker="${esc(speaker.id)}"><input class="fragment-select" type="checkbox" aria-label="${t("speakers.fragmentSelect")}"><button type="button" class="ghost play-fragment" data-url="${esc(url)}" data-start="${start}" data-end="${end}" ${url ? "" : "disabled"}>▶</button><div><div class="fragment-time">${clockMS(fragment.start_ms)}–${clockMS(fragment.end_ms)}</div><div class="fragment-text" title="${esc(fragment.text || "")}">${esc(fragment.text || t("speakers.noText"))}</div></div></div>`;
+        return `<div class="speaker-fragment" draggable="true" data-fragment-id="${esc(fragment.id)}" data-source-speaker="${esc(speaker.id)}"><input class="fragment-select" type="checkbox" aria-label="${t("speakers.fragmentSelect")}"><button type="button" class="ghost play-fragment" data-url="${esc(url)}" data-start="${start}" data-end="${end}" ${url ? "" : "disabled"}>▶</button><div class="fragment-content"><div class="fragment-time">${clockMS(fragment.start_ms)}–${clockMS(fragment.end_ms)}</div><div class="fragment-text" title="${esc(fragment.text || "")}">${esc(fragment.text || t("speakers.noText"))}</div></div></div>`;
       }).join("")}</div>`
     : `<div class="hint speaker-hint">${emptyHint}</div><div class="speaker-fragments"></div>`;
-  node.innerHTML = `<div class="speaker-info"><strong class="speaker-card-title" draggable="true" title="${t("speakers.dragTitle")}">${esc(speaker.id)}</strong><div class="meta">${esc(speaker.source)}</div>${fragmentActions}${fragmentHTML}</div><div class="speaker-name"><input value="${esc(speaker.display_name)}" aria-label="${t("speakers.nameLabel", { id: esc(speaker.id) })}">${speakerVoiceHTML(speaker)}</div>`;
+  node.innerHTML = `<div class="speaker-card-head"><div class="speaker-info"><strong class="speaker-card-title" draggable="true" title="${t("speakers.dragTitle")}">${esc(speaker.id)}</strong><span class="meta speaker-source">${esc(speaker.source)}</span></div><div class="speaker-name"><input value="${esc(speaker.display_name)}" aria-label="${t("speakers.nameLabel", { id: esc(speaker.id) })}">${speakerVoiceHTML(speaker)}</div></div>${fragmentActions}${fragmentHTML}`;
   const selectAll = node.querySelector(".speaker-fragments-select-all");
   selectAll.disabled = fragments.length === 0;
   selectAll.addEventListener("change", () => {

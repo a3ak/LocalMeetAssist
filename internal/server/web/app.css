@@ -158,7 +158,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(
 .detail-footer{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
 .artifact,.speaker,.job{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:11px;border-bottom:1px solid var(--line)}
 .artifact small,.job small{display:block;color:var(--muted);margin-top:3px}
-.speaker input{width:260px}
+.speaker-name input{width:100%}
 .import-form{display:flex;gap:8px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 audio{width:100%;margin:8px 0 16px}
 /* popover по умолчанию центрируется (inset:0 и margin:auto) — возвращаем его
@@ -185,7 +185,13 @@ main{padding:10px}
 .audio-artifact{align-items:start}
 .audio-artifact audio{max-width:680px;margin:9px 0 0}
 .artifact-actions{display:flex;gap:7px;align-items:center}
-.speaker{align-items:start;border:1px solid transparent;border-bottom-color:var(--line);border-radius:10px}
+#speakersList{display:flex;flex-direction:column;gap:12px}
+#speakersList .speaker{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.speaker-card-head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.speaker-card-head .speaker-info{display:flex;align-items:center;gap:8px;flex:0 1 auto;padding-top:8px;flex-wrap:wrap}
+.speaker-source{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--surface);color:var(--muted)}
+.speaker-card-head .speaker-name{flex:1 1 240px;min-width:0;max-width:520px}
+.speaker-card-head .speaker-name input{min-width:0;padding:8px 10px}
 .speaker.drag-over{border-color:var(--accent);background:var(--accent2)}
 .speaker.merged-away{display:none}
 .speaker-info{min-width:0}
@@ -228,17 +234,21 @@ main{padding:10px}
 /* «Новый спикер» отодвинут от «Переместить выбранные»: рядом с ней кнопку
    нажимали случайно, когда промахивались по переносу фрагментов. */
 .speaker-bulk-actions .speaker-add{margin-left:16px;border-style:dashed}
-.speaker-select-all{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:12px;cursor:pointer}
-.speaker-fragments{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
-.speaker-fragments-head{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px}
-.speaker-fragment{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:grab}
+#speakersList label.speaker-select-all{display:inline-flex;flex-direction:row;align-items:center;gap:7px;margin:0;font-size:12px;font-weight:500;cursor:pointer}
+#speakersList input[type=checkbox]{width:16px;min-width:16px;max-width:16px;height:16px;padding:0;margin:0;flex:0 0 16px;justify-self:start;accent-color:var(--accent);cursor:pointer}
+.speaker-fragments{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow:auto;min-width:0}
+.speaker-fragments-head{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.speaker-fragments-head small{font-size:11px}
+.speaker-fragment-count{font-variant-numeric:tabular-nums;white-space:nowrap}
+.speaker-fragment{display:grid;grid-template-columns:16px 30px minmax(0,1fr);gap:9px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:grab}
+.speaker-fragment .fragment-content{min-width:0}
 .speaker-fragment.dragging{opacity:.45}
 .speaker-fragment .fragment-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .speaker-fragment .fragment-time{color:var(--muted);font-size:11px;white-space:nowrap}
-.speaker-fragment .play-fragment{padding:4px 7px;min-width:34px}
+.speaker-fragment .play-fragment{display:inline-flex;align-items:center;justify-content:center;padding:0;width:30px;min-width:30px;height:30px;min-height:30px;border-radius:8px;font-size:12px}
 .speaker-card-title{cursor:grab;display:inline-block}
 .stale-warning{margin-bottom:10px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warn) 55%,var(--line));border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:12px}
-@media(max-width:800px){.speaker{grid-template-columns:1fr}.speaker-name{justify-content:flex-start}.speaker-samples{grid-template-columns:1fr}}
+@media(max-width:800px){.speaker-card-head{gap:8px}.speaker-card-head .speaker-name{flex-basis:100%;max-width:none}.speaker-bulk-actions{flex-wrap:wrap}.speaker-bulk-actions .speaker-add{margin-left:0}.speaker-samples{grid-template-columns:1fr}}
 .models-card{max-height:85vh;overflow:auto}
 .models-list{display:flex;flex-direction:column;gap:18px;margin-top:18px}
 .model-group{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}

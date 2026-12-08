@@ -127,6 +127,17 @@ test('removing a non-anchor keeps the active anchor; reverse Shift ranges preser
   assert.equal(editor.anchor, 'A4');
 });
 
+test('speaker layout scopes name width and prevents checkbox and label stretching', () => {
+  const css = fs.readFileSync(new URL('./web/app.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /\.speaker\s+input\s*\{/);
+  assert.match(css, /#speakersList input\[type=checkbox\]\{[^}]*width:16px;[^}]*padding:0;[^}]*margin:0;/);
+  assert.match(css, /#speakersList label\.speaker-select-all\{[^}]*flex-direction:row;/);
+  assert.match(css, /grid-template-columns:16px 30px minmax\(0,1fr\)/);
+  const { cards } = fixture();
+  assert(cards[0].html.indexOf('speaker-card-head') < cards[0].html.indexOf('speaker-fragments-head'));
+  assert(cards[0].html.indexOf('speaker-name') < cards[0].html.indexOf('speaker-fragments-head'));
+});
+
 for (const language of ['ru', 'en']) test(`${language}: select-all label exists and is rendered as a checkbox`, () => {
   const dict = JSON.parse(fs.readFileSync(new URL(`./web/lang/${language}.json`, import.meta.url), 'utf8'));
   assert(dict['speakers.selectAllFragments']);
