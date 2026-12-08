@@ -342,7 +342,23 @@ func (s *Server) mergeMeetingSpeakers(sources []model.Meeting, meetingUID string
 	}
 	sort.SliceStable(segments, func(i, j int) bool { return segments[i].StartMS < segments[j].StartMS })
 	applyMergedSpeakerLinks(speakers, links)
-	return speakers, segments, names, nil
+	// Segment IDs include both the source meeting and segment ordinal. Rebuild
+	// cards from those exact IDs, rather than independently prefixing fragments
+	// (which used to omit the ordinal, including at every nested merge level).
+	previous := make(map[string]model.Speaker, len(speakers))
+	for _, speaker := range speakers {
+		previous[speaker.ID] = speaker
+	}
+	rebuilt := buildSpeakersFromSegments(meetingUID, segments, previous, s.ownerName())
+	for _, speaker := range rebuilt {
+		delete(previous, speaker.ID)
+	}
+	// Keep source cards without transcript segments, as before.
+	for _, speaker := range previous {
+		rebuilt = append(rebuilt, speaker)
+	}
+	sort.Slice(rebuilt, func(i, j int) bool { return rebuilt[i].ID < rebuilt[j].ID })
+	return rebuilt, segments, names, nil
 }
 
 type mergedSpeakerLink struct {

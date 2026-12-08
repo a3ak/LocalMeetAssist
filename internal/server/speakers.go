@@ -201,24 +201,31 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 	if segmentErr != nil {
 		segments = nil
 	}
-	segmentIndex := make(map[string]int, len(segments))
+	segmentIndex := speakerFragmentIndex(meeting, segments, existing)
 	for index := range segments {
-		segmentIndex[segments[index].ID] = index
 		if target, err := resolveMerge(segments[index].SpeakerID); err == nil {
 			segments[index].SpeakerID = target
 		}
 	}
+	assigned := make(map[int]string, len(req.Assignments))
 	for fragmentID, targetID := range req.Assignments {
 		index, ok := segmentIndex[fragmentID]
 		target, targetOK := byID[targetID]
-		if !ok || !targetOK {
+		if !ok || index < 0 || !targetOK {
 			writeSpeakerError("unknown fragment or target speaker", "fragment: "+fragmentID, "into speaker: "+speakerLabel(targetID))
+			return
+		}
+		if previous, exists := assigned[index]; exists && previous != targetID {
+			writeSpeakerError("conflicting assignments for fragment", "fragment: "+fragmentID, "into speaker: "+speakerLabel(targetID))
 			return
 		}
 		if source := byID[segments[index].SpeakerID]; source.Source != "" && source.Source != target.Source {
 			writeSpeakerError("fragments cannot be moved between microphone and system streams", "fragment: "+fragmentID, "from speaker: "+speakerLabel(segments[index].SpeakerID), "into speaker: "+speakerLabel(targetID))
 			return
 		}
+		assigned[index] = targetID
+	}
+	for index, targetID := range assigned {
 		segments[index].SpeakerID = targetID
 	}
 	for id, name := range req.Names {
@@ -391,6 +398,76 @@ func (s *Server) updateSpeakers(w http.ResponseWriter, r *http.Request, uid stri
 		response["voice_enrollment"] = enrollment.Summary
 	}
 	writeJSON(w, http.StatusOK, response)
+}
+
+// speakerFragmentIndex accepts canonical segment IDs and narrowly reconciles
+// IDs actually exposed by older merged speaker cards. Each old merge omitted
+// exactly the segment ordinal: i-n-oldID became i-oldID. Repeating that exact
+// transformation handles nested legacy merges without suffix/time guessing.
+func speakerFragmentIndex(meeting model.Meeting, segments []model.Segment, speakers []model.Speaker) map[string]int {
+	canonical := make(map[string]int, len(segments))
+	for index, segment := range segments {
+		if _, exists := canonical[segment.ID]; exists {
+			canonical[segment.ID] = -1
+		} else {
+			canonical[segment.ID] = index
+		}
+	}
+	if meeting.Source != "merged" {
+		return canonical
+	}
+	aliases := make(map[string]int)
+	for index, segment := range segments {
+		rest, prefix := segment.ID, ""
+		for {
+			meetingIndex, afterMeeting, ok := strings.Cut(rest, "-")
+			ordinal, oldID, hasOrdinal := strings.Cut(afterMeeting, "-")
+			if !ok || !hasOrdinal || !mergeIDNumber(meetingIndex) || !mergeIDNumber(ordinal) || oldID == "" {
+				break
+			}
+			prefix += meetingIndex + "-"
+			alias := prefix + oldID
+			if previous, exists := aliases[alias]; exists && previous != index {
+				aliases[alias] = -1
+			} else if !exists {
+				aliases[alias] = index
+			}
+			rest = oldID
+		}
+	}
+	// An alias must be unique AND backed by an unchanged stored fragment from
+	// the original speaker and stream. Unknown IDs remain validation errors.
+	for _, speaker := range speakers {
+		for _, fragment := range speaker.Fragments {
+			index, exists := aliases[fragment.ID]
+			if !exists || index < 0 {
+				continue
+			}
+			if _, exact := canonical[fragment.ID]; exact {
+				continue
+			}
+			segment := segments[index]
+			if speaker.ID == segment.SpeakerID && speaker.Source == segment.Source &&
+				fragment.Source == segment.Source && fragment.StartMS == segment.StartMS &&
+				fragment.EndMS == segment.EndMS && fragment.Text == segment.Text {
+				canonical[fragment.ID] = index
+			}
+		}
+	}
+	return canonical
+}
+
+// mergeIDNumber recognizes only the non-negative decimal form emitted by %d.
+func mergeIDNumber(value string) bool {
+	if value == "" || (len(value) > 1 && value[0] == '0') {
+		return false
+	}
+	for _, digit := range value {
+		if digit < '0' || digit > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // speaker renames a single speaker.
