@@ -1316,6 +1316,77 @@ function renderSpeakers(items, artifacts, uid) {
   $("#speakerBulkActions").classList.toggle("hidden", !items.length);
   updateSpeakerEditorStatus();
   items.forEach((speaker) => root.appendChild(speakerCard(speaker)));
+  renderSpeakerNavigation();
+  const scroller = $("#tab-speakers");
+  scroller.onscroll = updateSpeakerNavigation;
+}
+
+// Navigation scrolls only the speakers pane; it never changes fragment selection
+// or scrolls the outer dialog/page. The sticky panel height is measured because
+// action buttons may wrap on a narrow screen.
+function renderSpeakerNavigation() {
+  const editor = state.speakerEditor;
+  const root = $("#speakerNavigation");
+  if (!editor || !root) return;
+  const speakers = editor.items.filter((speaker) => !editor.merges.has(speaker.id));
+  $("#speakerToolbar").classList.toggle("hidden", !speakers.length);
+  root.replaceChildren();
+  root.setAttribute("aria-label", t("speakers.navigation"));
+  speakers.forEach((speaker, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "speaker-nav-pill";
+    button.dataset.speakerId = speaker.id;
+    const name = editor.names.get(speaker.id) || speaker.id;
+    button.title = `${speaker.id} — ${name}`;
+    button.setAttribute("aria-label", t("speakers.goTo", { name: button.title }));
+    const number = document.createElement("span");
+    number.className = "speaker-nav-index";
+    number.textContent = String(index + 1);
+    const label = document.createElement("span");
+    label.className = "speaker-nav-name";
+    label.textContent = name;
+    button.append(number, label);
+    button.onclick = () => navigateToSpeaker(speaker.id);
+    root.appendChild(button);
+  });
+  updateSpeakerNavigation();
+}
+
+function navigateToSpeaker(id) {
+  const editor = state.speakerEditor;
+  if (!editor || editor.merges.has(id)) return;
+  const scroller = $("#tab-speakers");
+  const card = [...document.querySelectorAll("#speakersList .speaker")].find((item) => item.dataset.speakerId === id);
+  if (!card || !scroller) return;
+  const toolbar = $("#speakerToolbar");
+  // Use the pane top rather than the toolbar's current position: before the
+  // first scroll the help text above it has not scrolled out yet.
+  const top = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - toolbar.getBoundingClientRect().height - 6;
+  scroller.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+  editor.navigationID = id;
+  updateSpeakerNavigation(id);
+}
+
+function updateSpeakerNavigation(preferredID = null) {
+  const editor = state.speakerEditor;
+  const toolbar = $("#speakerToolbar");
+  const root = $("#speakerNavigation");
+  if (!editor || !toolbar || !root) return;
+  const cards = [...document.querySelectorAll("#speakersList .speaker")].filter((card) => !editor.merges.has(card.dataset.speakerId));
+  const boundary = toolbar.getBoundingClientRect().bottom + 8;
+  let current = cards[0]?.dataset.speakerId;
+  for (const card of cards) {
+    if (card.getBoundingClientRect().top <= boundary) current = card.dataset.speakerId;
+    else break;
+  }
+  editor.navigationID = typeof preferredID === "string" ? preferredID : current;
+  root.querySelectorAll(".speaker-nav-pill").forEach((button) => {
+    const active = button.dataset.speakerId === editor.navigationID;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  });
 }
 
 // speakerVoiceHTML renders the automatic name badge, confirmation actions and
@@ -1725,7 +1796,7 @@ function addSpeakerDraft() {
   const selected = [...editor.selected];
   if (selected.length) moveSpeakerFragments(selected, id);
   markSpeakerEditorDirty();
-  document.querySelector(`.speaker[data-speaker-id="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: "nearest" });
+  navigateToSpeaker(id);
 }
 
 function markSpeakerEditorDirty() {
@@ -1761,6 +1832,7 @@ function refreshSpeakerTargetNames() {
     .filter((speaker) => !editor.merges.has(speaker.id))
     .map((speaker) => `<option value="${esc(speaker.id)}">${esc(editor.names.get(speaker.id) || speaker.id)}</option>`).join("");
   if ([...$("#speakerMoveTarget").options].some((option) => option.value === value)) $("#speakerMoveTarget").value = value;
+  renderSpeakerNavigation();
 }
 
 function moveSpeakerFragments(ids, targetID) {
@@ -2110,6 +2182,7 @@ function showTab(name) {
   $$(".tabs button").forEach((button) => button.classList.toggle("active", button.dataset.tab === name));
   $$(".tab-content").forEach((content) => content.classList.add("hidden"));
   $(`#tab-${name}`).classList.remove("hidden");
+  if (name === "speakers") updateSpeakerNavigation();
   scheduleProcessingPoll(name === "jobs" ? 250 : 5000);
 }
 

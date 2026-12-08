@@ -160,6 +160,8 @@
   "transcript.audioUnavailable": "Аудио этой реплики пока недоступно или источник нельзя определить однозначно",
   "transcript.utteranceText": "Текст реплики",
   "speakers.empty": "Спикеры появятся после включения этапа транскрибации.",
+  "speakers.navigation": "Переход к спикеру",
+  "speakers.goTo": "Перейти к спикеру {name}",
   "speakers.sample": "Образец {n}",
   "speakers.noAudio": "Для этой записи исходный аудиопоток недоступен.",
   "speakers.fragments": "Фрагменты: {n}",
