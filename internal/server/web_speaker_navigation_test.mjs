@@ -53,6 +53,24 @@ test('empty speaker list hides the combined toolbar', () => {
   assert(toolbar.classes.has('hidden')); assert.equal(root.children.length, 0);
 });
 
+test('toolbar keeps short visible labels and decorative icons instead of ambiguous icon-only buttons', () => {
+  const html = fs.readFileSync(new URL('./web/index.html', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('./web/app.css', import.meta.url), 'utf8');
+  for (const id of ['moveSelectedSpeakerFragments', 'discardSpeakerChanges', 'saveSpeakerChanges', 'addSpeaker']) {
+    const button = html.match(new RegExp(`<button id="${id}"[^>]*>[\\s\\S]*?<\\/button>`))?.[0];
+    assert(button);
+    assert.match(button, /data-i18n-title=/);
+    assert.match(button, /<svg[^>]*aria-hidden="true"/);
+    assert.match(button, /<span data-i18n="speakers\.[^"]+">[^<]+<\/span>/);
+  }
+  assert.match(css, /#speakerBulkActions>button\{[^}]*min-height:30px;[^}]*padding:5px 8px;/);
+  assert.doesNotMatch(css, /\.speaker-bulk-actions>span\{[^}]*margin-right:auto/);
+  for (const language of ['ru', 'en']) {
+    const messages = JSON.parse(fs.readFileSync(new URL(`./web/lang/${language}.json`, import.meta.url), 'utf8'));
+    for (const key of ['moveShort', 'saveShort', 'addShort', 'dirtyShort', 'selectedShort']) assert(messages['speakers.' + key]);
+  }
+});
+
 test('pills stay compact and combined toolbar pins at pane top with reduced initial gap', () => {
   const css = fs.readFileSync(new URL('./web/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.speaker-toolbar\{position:sticky;top:0;/);

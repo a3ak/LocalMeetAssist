@@ -1818,7 +1818,8 @@ function updateSpeakerEditorStatus() {
     selectAll.indeterminate = selectedCount > 0 && selectedCount < fragments.length;
   });
   const changes = editor.assignments.size + editor.merges.size + editor.creates.size + editor.confirm.size + editor.reject.size + editor.personIDs.size + [...editor.names].filter(([id, name]) => editor.items.find((item) => item.id === id)?.display_name !== name).length;
-  $("#speakerDirtyText").textContent = changes ? t("speakers.dirtyCount", { n: changes }) : t("speakers.selectedCount", { n: editor.selected.size });
+  $("#speakerDirtyText").textContent = changes ? t("speakers.dirtyShort", { n: changes }) : t("speakers.selectedShort", { n: editor.selected.size });
+  $("#speakerDirtyText").title = changes ? t("speakers.dirtyCount", { n: changes }) : t("speakers.selectedCount", { n: editor.selected.size });
   $("#saveSpeakerChanges").disabled = changes === 0;
   $("#discardSpeakerChanges").disabled = changes === 0;
   $("#moveSelectedSpeakerFragments").disabled = editor.selected.size === 0;

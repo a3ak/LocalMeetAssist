@@ -235,7 +235,13 @@ main{padding:10px}
 .speaker-hint{margin-top:8px}
 .speaker-editor-help{padding:10px 12px;margin-bottom:10px;border-radius:9px;background:var(--surface);color:var(--muted);font-size:12px;line-height:1.45}
 .speaker-toolbar{position:sticky;top:0;z-index:3;display:flex;flex-direction:column;gap:6px;padding:7px 8px;margin-bottom:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);box-shadow:0 3px 10px rgba(0,0,0,.12)}
-.speaker-bulk-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.speaker-bulk-actions{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#speakerBulkActions>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:5px 8px;white-space:nowrap;font-size:12px}
+#speakerBulkActions .speaker-action-icon{flex:none}
+#speakerBulkActions .speaker-discard .speaker-action-icon{color:var(--danger)}
+#speakerBulkActions #speakerMoveTarget{flex:1 1 130px;min-width:100px;max-width:210px;width:130px;padding:5px 24px 5px 8px;min-height:30px;font-size:12px}
+#speakerDirtyText{flex:0 1 auto;max-width:150px;line-height:1.2;font-size:11px}
+#speakerDirtyText:empty{display:none}
 .speaker-navigation{display:flex;gap:4px;overflow-x:auto;min-width:0;padding:1px 0 2px;scrollbar-width:thin}
 #speakerNavigation .speaker-nav-pill{flex:none;display:inline-flex;align-items:center;gap:5px;max-width:180px;min-height:24px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:11px;line-height:1.2;font-weight:600;white-space:nowrap}
 .speaker-nav-name{overflow:hidden;text-overflow:ellipsis}
@@ -243,10 +249,9 @@ main{padding:10px}
 #speakerNavigation .speaker-nav-pill.active{background:var(--accent2);border-color:var(--accent);color:var(--accent-ink)}
 #speakerNavigation .speaker-nav-pill:hover{color:var(--ink);border-color:var(--accent)}
 #detailDialog #tab-speakers{padding-top:4px}
-.speaker-bulk-actions>span{margin-right:auto;color:var(--muted);font-size:12px}
-/* «Новый спикер» отодвинут от «Переместить выбранные»: рядом с ней кнопку
-   нажимали случайно, когда промахивались по переносу фрагментов. */
-.speaker-bulk-actions .speaker-add{margin-left:16px;border-style:dashed}
+.speaker-bulk-actions>span{color:var(--muted)}
+/* Добавление остаётся отдельной последней кнопкой с пунктирной границей. */
+.speaker-bulk-actions .speaker-add{margin-left:3px;border-style:dashed}
 #speakersList label.speaker-select-all{display:inline-flex;flex-direction:row;align-items:center;gap:7px;margin:0;font-size:12px;font-weight:500;cursor:pointer}
 #speakersList input[type=checkbox]{width:16px;min-width:16px;max-width:16px;height:16px;padding:0;margin:0;flex:0 0 16px;justify-self:start;accent-color:var(--accent);cursor:pointer}
 .speaker-fragments{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow:auto;min-width:0}
