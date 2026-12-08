@@ -133,6 +133,9 @@ test('speaker layout scopes name width and prevents checkbox and label stretchin
   assert.match(css, /#speakersList input\[type=checkbox\]\{[^}]*width:16px;[^}]*padding:0;[^}]*margin:0;/);
   assert.match(css, /#speakersList label\.speaker-select-all\{[^}]*flex-direction:row;/);
   assert.match(css, /grid-template-columns:16px 30px minmax\(0,1fr\)/);
+  assert.match(css, /#speakersList \.speaker\.merged-away\{display:none\}/);
+  assert.match(css, /#speakersList \.speaker\.speaker-has-warning\{/);
+  assert.match(css, /#speakersList \.speaker\.drag-over\{/);
   const { cards } = fixture();
   assert(cards[0].html.indexOf('speaker-card-head') < cards[0].html.indexOf('speaker-fragments-head'));
   assert(cards[0].html.indexOf('speaker-name') < cards[0].html.indexOf('speaker-fragments-head'));
