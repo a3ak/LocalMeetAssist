@@ -1192,6 +1192,8 @@ async function openDetail(uid, preserveTab = false) {
       : artifacts;
     renderSpeakers(Array.isArray(detail.speakers) ? detail.speakers : [], visibleArtifacts, uid);
     renderArtifacts(visibleArtifacts, uid);
+    state.transcriptFullText = false;
+    renderTranscriptUtterances(detail, visibleArtifacts);
     renderJobs(Array.isArray(detail.jobs) ? detail.jobs : []);
     if (!preserveTab) showTab("artifacts");
     if (!$("#detailDialog").open) $("#detailDialog").showModal();
@@ -1581,6 +1583,102 @@ function toggleSpeakerFragment(fragment, extend) {
   }
   setFragmentSelected(fragment, !editor.selected.has(id));
   updateSpeakerEditorStatus();
+}
+
+// Transcript row editing keeps the original textarea as the single save payload.
+// This also preserves full-text editing, find/replace and timestamp formatting.
+function transcriptUtteranceLines(text) {
+  const lines = String(text || "").split("\n");
+  return lines.map((line, index) => {
+    const match = /^\[(\d{2,}):([0-5]\d)(?::([0-5]\d))?\]\s*([^:]+):\s?(.*)$/.exec(line);
+    if (!match) return { index, line };
+    const seconds = match[3] === undefined
+      ? Number(match[1]) * 60 + Number(match[2])
+      : Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+    const prefix = line.slice(0, line.length - match[5].length);
+    return { index, line, startMS: seconds * 1000, speaker: match[4].trim(), text: match[5], prefix };
+  });
+}
+
+function transcriptUtteranceAudio(row, rows, detail, artifacts) {
+  if (!Number.isFinite(row.startMS)) return null;
+  // Match by displayed name/ID and timestamp, never by recognized text: the text
+  // is precisely what the user wants to correct. Refuse ambiguous voice tracks.
+  const speakers = (detail.speakers || []).filter((speaker) => speaker.id === row.speaker || speaker.display_name === row.speaker);
+  const candidates = speakers.flatMap((speaker) => (speaker.fragments || [])
+    .filter((fragment) => Math.floor(Number(fragment.start_ms) / 1000) * 1000 === row.startMS)
+    .map((fragment) => ({ ...fragment, source: fragment.source || speaker.source })));
+  const fragment = candidates.length === 1 ? candidates[0] : null;
+  const nextMS = rows.find((item) => item.index > row.index && item.startMS > row.startMS)?.startMS;
+  const durationMS = Number(detail.meeting?.duration_ms || 0);
+  const endMS = fragment ? Number(fragment.end_ms) : Math.min(nextMS || Infinity, durationMS > row.startMS ? durationMS : Infinity, row.startMS + 20000);
+  if (!Number.isFinite(endMS) || endMS <= row.startMS) return null;
+  const pick = (...types) => types.map((type) => artifacts.find((item) => item.type === type)).find(Boolean);
+  const mixed = pick("mixed_opus", "mixed_mp3", "mixed_wav", "imported_mixed_wav");
+  // Without an unambiguous source only a real mixed recording is safe. Playing
+  // the microphone for an unknown/system voice would silently play the wrong side.
+  const artifact = mixed || (fragment?.source === "microphone" ? pick("mic_wav", "mic_clean_wav") : fragment?.source === "system" ? pick("system_wav") : null);
+  if (!artifact) return null;
+  const start = Math.max(0, (fragment ? Number(fragment.start_ms) : row.startMS) / 1000 - 0.15);
+  const end = Math.min(endMS / 1000 + 0.2, durationMS > 0 ? durationMS / 1000 : Infinity);
+  return end > start ? { url: audioArtifactURL(detail.meeting.uid, artifact), start, end } : null;
+}
+
+function renderTranscriptUtterances(detail = state.detail, artifacts = state.transcriptArtifacts || []) {
+  const root = $("#transcriptUtterances");
+  if (!root || !detail) return;
+  stopSpeakerFragment();
+  state.transcriptArtifacts = artifacts;
+  const rows = transcriptUtteranceLines($("#transcriptText").value);
+  root.replaceChildren();
+  for (const row of rows) {
+    const node = document.createElement("div");
+    if (!Number.isFinite(row.startMS)) {
+      if (row.line) {
+        node.className = "hint transcript-unparsed";
+        node.textContent = row.line;
+        root.appendChild(node);
+      }
+      continue;
+    }
+    node.className = "transcript-utterance";
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "ghost small transcript-play";
+    play.textContent = "▶";
+    const audio = transcriptUtteranceAudio(row, rows, detail, artifacts);
+    play.disabled = !audio;
+    play.title = t(audio ? "transcript.play" : "transcript.audioUnavailable");
+    play.setAttribute("aria-label", play.title);
+    if (audio) play.onclick = () => playSpeakerFragment(play, audio.url, audio.start, audio.end);
+    const label = document.createElement("span");
+    label.className = "transcript-utterance-label";
+    label.textContent = `[${clockMS(row.startMS)}] ${row.speaker}`;
+    const input = document.createElement("textarea");
+    input.rows = 2;
+    input.className = "transcript-utterance-text";
+    input.value = row.text;
+    input.setAttribute("aria-label", `${t("transcript.utteranceText")} ${label.textContent}`);
+    input.addEventListener("input", () => {
+      // A row remains one timestamped paragraph; pasted newlines become spaces.
+      const lines = $("#transcriptText").value.split("\n");
+      lines[row.index] = row.prefix + input.value.replace(/\r?\n/g, " ");
+      $("#transcriptText").value = lines.join("\n");
+    });
+    node.append(play, label, input);
+    root.appendChild(node);
+  }
+  if (!rows.some((row) => Number.isFinite(row.startMS))) {
+    state.transcriptFullText = true;
+  }
+  $("#transcriptFullText").classList.toggle("hidden", !state.transcriptFullText);
+  root.classList.toggle("hidden", Boolean(state.transcriptFullText));
+  $("#toggleTranscriptMode").textContent = t(state.transcriptFullText ? "transcript.utterances" : "transcript.fullText");
+}
+
+function toggleTranscriptMode() {
+  state.transcriptFullText = !state.transcriptFullText;
+  renderTranscriptUtterances();
 }
 
 // nextSpeakerID returns the first free SPEAKER_NN, the numbering the diarizer uses.
@@ -2888,6 +2986,7 @@ $("#detailDialog").addEventListener("close", () => {
 });
 $("#saveSummary").onclick = () => saveMeetingField("summary");
 $("#saveTranscript").onclick = () => saveMeetingField("transcript");
+$("#toggleTranscriptMode").onclick = toggleTranscriptMode;
 $("#saveSpeakerChanges").onclick = saveSpeakerChanges;
 $("#discardSpeakerChanges").onclick = () => {
   if (!state.detail) return;

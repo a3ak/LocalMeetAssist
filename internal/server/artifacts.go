@@ -75,6 +75,14 @@ func (s *Server) artifacts(w http.ResponseWriter, r *http.Request, uid string) {
 
 // liveArtifacts returns stored artifacts and prunes records whose file is gone.
 func (s *Server) liveArtifacts(meetingUID string) ([]model.Artifact, error) {
+	// Backfill pre-existing processing meetings too, but never inspect a live
+	// writer (including a timed-out Stop that still owns the capture).
+	meeting, meetingErr := s.store.Meeting(meetingUID)
+	if meetingErr == nil && meeting.Status == "processing" && meeting.FinishedAt != nil && !s.recorder.Active(meetingUID) {
+		if err := s.pipeline.RegisterSourceArtifacts(meetingUID); err != nil {
+			return nil, err
+		}
+	}
 	artifacts, err := s.store.Artifacts(meetingUID)
 	if err != nil {
 		return nil, err

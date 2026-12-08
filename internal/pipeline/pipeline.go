@@ -45,6 +45,7 @@ type Runner struct {
 	logger      *log.Logger
 	voiceprints *voice.Service
 	mu          sync.Mutex
+	artifactMu  sync.Mutex
 	running     map[string]context.CancelFunc
 }
 
@@ -210,6 +211,13 @@ func (r *Runner) runWithTranscriber(ctx context.Context, uid string, plan runPla
 				stage = "diarizing"
 			}
 			return r.fail(&m, stage, prepareErr)
+		}
+		// Capture has stopped before processing starts. Publish the finalized
+		// originals before echo cancellation or any lengthy inference work.
+		if err := r.RegisterSourceArtifacts(uid); err != nil {
+			// Playback discovery is best-effort; do not abandon the pipeline
+			// with a meeting left in processing if artifact registration fails.
+			r.logger.Printf("source artifact registration failed uid=%s error=%v", uid, err)
 		}
 	}
 	micASRPath := micPath
@@ -946,7 +954,79 @@ func (r *Runner) name(m model.Meeting, artifactType string) string {
 	return slugFile(v)
 }
 
+// RegisterSourceArtifacts exposes existing finalized canonical tracks without
+// changing audio files. Callers must ensure capture no longer owns the files.
+// It also supports backfilling an already-processing meeting from artifact GETs.
+func (r *Runner) RegisterSourceArtifacts(meetingUID string) error {
+	r.artifactMu.Lock()
+	defer r.artifactMu.Unlock()
+	m, err := r.store.Meeting(meetingUID)
+	if err != nil {
+		return err
+	}
+	if m.Status == "recording" || m.Status == "starting" {
+		return nil
+	}
+	r.mu.Lock()
+	dataDir := r.cfg.App.DataDir
+	r.mu.Unlock()
+	base, err := filepath.EvalSymlinks(dataDir)
+	if err != nil {
+		return nil
+	}
+	base, err = filepath.Abs(base)
+	if err != nil {
+		return err
+	}
+	artifacts, err := r.store.Artifacts(meetingUID)
+	if err != nil {
+		return err
+	}
+	for _, track := range []struct{ file, kind string }{{"microphone.wav", "mic_wav"}, {"system.wav", "system_wav"}} {
+		path := filepath.Join(dataDir, "meetings", m.StartedAt.Format("2006"), m.StartedAt.Format("01"), m.UID, "audio", track.file)
+		resolved, resolveErr := filepath.EvalSymlinks(path)
+		if resolveErr != nil {
+			continue
+		}
+		resolved, resolveErr = filepath.Abs(resolved)
+		rel, relErr := filepath.Rel(base, resolved)
+		if resolveErr != nil || relErr != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			continue
+		}
+		info, statErr := os.Stat(path)
+		if statErr != nil || !info.Mode().IsRegular() || !validCanonicalWAV(path) {
+			continue
+		}
+		kind := track.kind
+		if m.Metadata["audio_restored_from_mixed"] == "true" {
+			if track.file == "microphone.wav" {
+				continue // Synthetic silence is not an original microphone track.
+			}
+			kind = "mixed_wav"
+		}
+		exists := false
+		for _, artifact := range artifacts {
+			if filepath.Clean(artifact.Path) == filepath.Clean(path) {
+				exists = true
+				break
+			}
+		}
+		if !exists {
+			if _, err := r.addArtifactLocked(meetingUID, kind, path, "audio/wav", "generated"); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (r *Runner) addArtifact(meetingUID, kind, path, mime, source string) (model.Artifact, error) {
+	r.artifactMu.Lock()
+	defer r.artifactMu.Unlock()
+	return r.addArtifactLocked(meetingUID, kind, path, mime, source)
+}
+
+func (r *Runner) addArtifactLocked(meetingUID, kind, path, mime, source string) (model.Artifact, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return model.Artifact{}, err
@@ -958,6 +1038,15 @@ func (r *Runner) addArtifact(meetingUID, kind, path, mime, source string) (model
 		return model.Artifact{}, err
 	}
 	a := model.Artifact{UID: uuidv7.New(), MeetingUID: meetingUID, Type: kind, Path: path, MIMEType: mime, SizeBytes: size, SHA256: hex.EncodeToString(h.Sum(nil)), Source: source, CreatedAt: time.Now()}
+	artifacts, err := r.store.Artifacts(meetingUID)
+	if err != nil {
+		return model.Artifact{}, err
+	}
+	for _, existing := range artifacts {
+		if filepath.Clean(existing.Path) == filepath.Clean(path) && existing.Type == kind && existing.SHA256 == a.SHA256 && existing.SizeBytes == size {
+			return existing, nil
+		}
+	}
 	_, _ = r.store.DeleteArtifactsByPaths(meetingUID, path)
 	return a, r.store.SaveArtifact(a)
 }
