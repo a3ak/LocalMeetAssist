@@ -35,7 +35,7 @@ test('same-URL reload cannot rescue a previously old matching tab',async()=>{
 });
 test('a changed matching URL in the same controller tab starts a new meeting after the debounce',async()=>{
   const ctx=await active({detectionDelaySeconds:3});ctx.api.tabs[0].url=b;await ctx.app.tabEvent({kind:'navigation',id:1,url:b,at:ctx.app.now()});
-  assert.equal(ctx.app.control.data.pageChange.url,b);assert.equal(ctx.app.control.data.stopAt,undefined);
+  assert.equal(ctx.app.control.data.pageChange.url,b);assert(ctx.app.control.data.stopAt);
   await ctx.timers.advance(2999);assert.equal(commands(ctx).length,0);
   await ctx.timers.advance(1);assert(commands(ctx).at(-1).urls.includes(core.CONTROL_URLS.stop));
   const command=commands(ctx).at(-1);
@@ -75,34 +75,30 @@ test('switch expiry with source still open continues recording',async()=>{
 test('an old matching tab present when switching starts is not selected automatically',async()=>{
   const ctx=await active();await ctx.app.uiMessage({kind:'wait-switch'});await ctx.app.snapshot();assert.equal(ctx.app.control.data.controller.id,1);
 });
-test('a new same-room page during hold takes control and keeps initial URL',async()=>{
+test('a new same-room duplicate does not consume permission for the next different page',async()=>{
   const ctx=await active();await ctx.app.uiMessage({kind:'wait-switch'});await open(ctx,3,a+'?authuser=1');
-  assert.equal(ctx.app.control.data.controller.id,3);assert.equal(ctx.app.control.data.switchAt,undefined);assert.equal(ctx.app.control.data.origin.url,a);
+  assert.equal(ctx.app.control.data.controller.id,1);assert(ctx.app.control.data.switchAt);assert.equal(ctx.app.control.data.origin.url,a);
+  await open(ctx,4,b);assert.equal(ctx.app.control.data.controller.id,4);assert.equal(ctx.app.control.data.switchAt,undefined);
 });
-for(const hold of [false,true])test(`a different same-GLOB room in a new tab starts a separate meeting (${hold?'hold':'closed source'})`,async()=>{
-  const ctx=await active({detectionDelaySeconds:3});
-  if(hold)await ctx.app.uiMessage({kind:'wait-switch'});else await remove(ctx,1);
-  await open(ctx,3,b);
-  assert.equal(ctx.app.control.data.controller.id,1);
-  assert.equal(ctx.app.control.data.pageChange.id,3);
-  assert.notEqual(ctx.app.publicStatus().notice,'Запись продолжена: новая вкладка по тому же GLOB открыта повторно.');
+for(const next of [b,'https://zoom.us/new'])test(`a different fresh room starts a separate meeting once the controller page is absent: ${next}`,async()=>{
+  const ctx=await active({detectionDelaySeconds:3});ctx.socket.message(config({patterns:['*meet.google.com/*','*zoom.us/*']}));await settle();
+  await remove(ctx,1);await open(ctx,3,next);
+  assert.equal(ctx.app.control.data.controller.id,1);assert.equal(ctx.app.control.data.pageChange.id,3);
   await ctx.app.snapshot();assert.equal(ctx.app.control.data.pageChange.id,3);
   await ctx.timers.advance(2999);assert.equal(commands(ctx).length,0);
   await ctx.timers.advance(1);assert.equal(commands(ctx).length,1);
   const command=commands(ctx)[0];assert(command.urls.includes(core.CONTROL_URLS.stop));
-  // The server publishes state before the command acknowledgement.
+  // State may arrive before the acknowledgement; the replacement survives both.
   ctx.socket.message(serverState({state:'idle',owner:false,recording_revision:2}));
   ctx.socket.message({type:'ack',seq:command.seq,command_id:command.command_id,command_result:'applied'});await settle();
-  assert.equal(ctx.app.control.data.candidate.id,3);
-  assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[b]);
+  assert.equal(ctx.app.control.data.candidate.id,3);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[next]);
   assert(tabsMessages(ctx.socket).some(message=>message.urls.length===0));
   ctx.socket.message(serverState({state:'recording',owner:true,recording_revision:3}));await settle();
-  assert.equal(ctx.app.publicStatus().origin.url,b);assert.equal(ctx.app.publicStatus().controller.id,3);
+  assert.equal(ctx.app.publicStatus().origin.url,next);assert.equal(ctx.app.publicStatus().controller.id,3);
 });
 test('a pending replacement room that closes is not used as the next meeting',async()=>{
-  const ctx=await active();await ctx.app.uiMessage({kind:'wait-switch'});await open(ctx,3,b);await remove(ctx,3);
-  assert.equal(ctx.app.control.data.pageChange,undefined);
-  await ctx.timers.advance(5000);assert.equal(commands(ctx).length,0);
+  const ctx=await active();await remove(ctx,1);await open(ctx,3,b);await remove(ctx,3);
+  assert.equal(ctx.app.control.data.pageChange,undefined);await ctx.timers.advance(5000);assert.equal(commands(ctx).length,1);
 });
 test('query changes in a replacement room do not reset its deadline or lose its new URL',async()=>{
   const ctx=await active();await remove(ctx,1);await open(ctx,3,b);
@@ -132,21 +128,81 @@ test('closing a replacement room keeps the original stop deadline',async()=>{
   assert.equal(ctx.app.control.data.stopAt,stopAt);
   await ctx.timers.advance(3000);assert.equal(commands(ctx).length,1);
 });
-test('explicit selection of another matching room keeps the recording through matching navigation',async()=>{
-  const ctx=await active();ctx.api.tabs[1].active=true;await ctx.app.uiMessage({kind:'wait-switch'});
+test('explicit matching-page selection needs no arm, preserves source, and does not permit later navigation',async()=>{
+  const ctx=await active();ctx.api.tabs[1].active=true;
   assert.equal((await ctx.app.uiMessage({kind:'select-controller'})).ok,true);
-  assert.equal(ctx.app.control.data.pageChange,undefined);
+  assert.equal(ctx.app.control.data.controller.url,b);assert.equal(ctx.app.control.data.origin.url,a);
   ctx.api.tabs[1].url=b+'/next';await ctx.app.tabEvent({kind:'navigation',id:2,url:b+'/next',at:ctx.app.now()});
-  assert.equal(ctx.app.control.data.pageChange,undefined);
-  await ctx.timers.advance(3000);assert.equal(commands(ctx).length,0);
-  assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[a]);
+  assert.equal(ctx.app.control.data.pageChange.url,b+'/next');await ctx.timers.advance(3000);assert.equal(commands(ctx).length,1);
 });
-test('any active tab may control recording, its navigation is allowed, closing it starts stop delay',async()=>{
-  const ctx=await active();ctx.api.tabs.push({id:9,url:'https://docs.example.org/',active:true});await ctx.app.uiMessage({kind:'wait-switch'});
-  assert.equal((await ctx.app.uiMessage({kind:'select-controller'})).ok,true);assert.equal(ctx.app.control.data.controller.id,9);
-  await remove(ctx,1);assert.equal(ctx.app.control.data.stopAt,undefined);
-  ctx.api.tabs.find(tab=>tab.id===9).url='https://docs.example.org/next';await ctx.app.tabEvent({kind:'navigation',id:9,url:'https://docs.example.org/next'});
-  assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[a]);await remove(ctx,9);assert(ctx.app.control.data.stopAt);
+test('explicit selection rejects a nonmatching page without altering the controller',async()=>{
+  const ctx=await active();ctx.api.tabs.push({id:9,url:'https://docs.example.org/',active:true});
+  assert.equal((await ctx.app.uiMessage({kind:'select-controller'})).ok,false);assert.equal(ctx.app.control.data.controller.id,1);
+});
+test('old canonical duplicates keep recording alive across controller-tab close and navigation',async()=>{
+  const ctx=await active({tabs:[{id:1,url:a},{id:2,url:a+'?old=1'},{id:3,url:b}]});
+  ctx.api.tabs[0].url=b;await ctx.app.tabEvent({kind:'navigation',id:1,url:b,at:ctx.app.now()});
+  assert.equal(ctx.app.control.data.controller.id,2);assert.equal(ctx.app.control.data.pageChange,undefined);
+  await ctx.timers.advance(6000);assert.equal(commands(ctx).length,0);
+  await remove(ctx,2);assert.equal(ctx.app.control.data.pageChange.id,1);
+  await ctx.timers.advance(1);assert.equal(commands(ctx).length,1);
+});
+test('activation alone never transfers controller or stops while its page remains',async()=>{
+  const ctx=await active();ctx.api.tabs[1].active=true;await ctx.app.tabEvent({kind:'activated',id:2});
+  await ctx.timers.advance(6000);assert.equal(ctx.app.control.data.controller.id,1);assert.equal(commands(ctx).length,0);
+});
+for(const next of [b,'https://zoom.us/new'])test(`one click admits exactly one different matching page, including cross-GLOB: ${next}`,async()=>{
+  const ctx=await active({detectionDelaySeconds:3});ctx.socket.message(config({patterns:['*meet.google.com/*','*zoom.us/*']}));await settle();
+  await ctx.app.uiMessage({kind:'wait-switch'});await open(ctx,3,next);
+  assert.equal(ctx.app.control.data.controller.id,1);await ctx.timers.advance(2999);assert.equal(ctx.app.control.data.controller.id,1);
+  await ctx.timers.advance(1);assert.equal(ctx.app.control.data.controller.id,3);assert.equal(ctx.app.control.data.switchAt,undefined);
+  assert.equal(ctx.app.control.data.controller.glob,next===b?'*meet.google.com/*':'*zoom.us/*');
+  assert.equal(ctx.app.control.data.origin.url,a);assert.equal(commands(ctx).length,0);
+  await remove(ctx,2); // No old duplicate of the newly bound canonical room remains.
+  ctx.api.tabs.find(tab=>tab.id===3).url=next+'/next';await ctx.app.tabEvent({kind:'navigation',id:3,url:next+'/next',at:ctx.app.now()});
+  await ctx.timers.advance(3000);assert.equal(commands(ctx).length,1);
+});
+test('a stale pre-opened matching tab cannot consume a new one-shot arm',async()=>{
+  const ctx=await active({tabs:[{id:1,url:a},{id:2,url:'https://zoom.us/preopened'}]});
+  ctx.socket.message(config({patterns:['*meet.google.com/*','*zoom.us/*']}));await settle();
+  await ctx.app.uiMessage({kind:'wait-switch'});await remove(ctx,1);await ctx.app.tabEvent({kind:'activated',id:2});
+  assert.equal(ctx.app.control.data.controller.id,1);assert(ctx.app.control.data.switchAt);
+  await open(ctx,3,'https://zoom.us/fresh');assert.equal(ctx.app.control.data.controller.id,3);assert.equal(ctx.app.control.data.switchAt,undefined);
+});
+test('switch permission survives worker recreation and is consumed only once',async()=>{
+  const ctx=await active();await ctx.app.uiMessage({kind:'wait-switch'});ctx.app.client.stop();
+  let clock=ctx.app.now();const worker=await setup({api:ctx.api,now:()=>clock});await handshake(worker,config(),{state:'recording',owner:true});
+  await open(worker,3,b);assert.equal(worker.app.control.data.controller.id,3);assert.equal(worker.app.control.data.switchAt,undefined);
+  await remove(worker,2);
+  worker.api.tabs.find(tab=>tab.id===3).url=b+'/next';await worker.app.tabEvent({kind:'navigation',id:3,url:b+'/next',at:worker.app.now()});
+  assert.equal(worker.app.control.data.pageChange.url,b+'/next');
+  clock+=3000;await worker.app.snapshot();assert.equal(commands(worker).length,1);
+});
+test('a page observed before switch expiry but admitted after it cannot consume the arm',async()=>{
+  const ctx=await active({detectionDelaySeconds:3});await ctx.app.uiMessage({kind:'wait-switch'});
+  const deadline=ctx.app.control.data.switchAt,next='https://meet.google.com/late';
+  ctx.api.tabs.push({id:3,url:next});ctx.app.tracker.observe({kind:'created',id:3,url:next,at:deadline-1000});
+  // Model an evicted/throttled worker: its first collection is after both
+  // the detection delay and the arm deadline, without an intervening expiry scan.
+  ctx.app.control.now=ctx.app.tracker.now=()=>deadline+2000;
+  const result=ctx.app.control.collect(ctx.api.tabs,ctx.app.config,ctx.app.expressions,ctx.app.settings);
+  assert.equal(ctx.app.control.data.switchAt,undefined);assert.equal(ctx.app.control.data.controller.id,1);
+  assert.equal(result.stopDue,false);assert.equal(ctx.app.control.data.origin.url,a);
+});
+test('a zero stop delay is not extended by the replacement-room debounce',async()=>{
+  const ctx=await active({data:{settings:{stopDelaySeconds:0}}});ctx.api.tabs[0].url='https://meet.google.com/next';
+  await ctx.app.tabEvent({kind:'navigation',id:1,url:ctx.api.tabs[0].url,at:ctx.app.now()});
+  assert.equal(commands(ctx).length,1);assert.equal(ctx.app.control.data.pageChange.url,'https://meet.google.com/next');
+});
+test('pending stop cannot be rescued or rebound and ack-before-state preserves replacement',async()=>{
+  const ctx=await active();await remove(ctx,1);await open(ctx,3,b);await ctx.timers.advance(3000);const command=commands(ctx)[0];
+  ctx.api.tabs[0].active=true;assert.equal((await ctx.app.uiMessage({kind:'select-controller'})).ok,false);
+  assert.equal((await ctx.app.uiMessage({kind:'wait-switch'})).ok,false);
+  await open(ctx,4,a);assert.equal(ctx.app.control.data.stopRequested,true);
+  ctx.socket.message({type:'ack',seq:command.seq,command_id:command.command_id,command_result:'applied'});await settle();
+  assert.equal(commands(ctx).length,1);assert.equal(ctx.app.control.data.active,true);
+  ctx.socket.message(serverState({state:'idle',owner:false,recording_revision:2}));await settle();
+  assert.equal(ctx.app.control.data.candidate.id,3);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[b]);
 });
 test('worker recreation restores source, controller and remaining switching deadline',async()=>{
   const ctx=await active();await ctx.app.uiMessage({kind:'wait-switch'});await ctx.timers.advance(10000);ctx.app.client.stop();

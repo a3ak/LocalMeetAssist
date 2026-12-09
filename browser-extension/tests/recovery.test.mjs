@@ -18,26 +18,25 @@ async function advance(ctx,ms){
 }
 const commands=ctx=>tabsMessages(ctx.socket).filter(m=>m.command_id);
 
-test('durable browser context contains only source, client and revision; external stop clears it',async()=>{
+test('durable browser context separates source and controller identity; external stop clears it',async()=>{
   const ctx=await started();
-  assert.deepEqual(ctx.api.store.recordingRecovery,{schema_version:1,client_id:ctx.app.clientId,source_url:url,source_glob:glob,recording_revision:7});
+  assert.deepEqual(ctx.api.store.recordingRecovery,{schema_version:1,client_id:ctx.app.clientId,source_url:url,source_glob:glob,recording_revision:7,controller_url:url,controller_glob:glob});
   await ctx.app.uiMessage({kind:'wait-switch'});
   ctx.socket.message(serverState({state:'idle',owner:false,recording_active:false,recording_revision:8}));await settle();
   assert.equal(ctx.api.store.recordingRecovery,undefined);assert.equal(ctx.app.publicStatus().origin,null);
   assert.equal(ctx.app.publicStatus().switchAt,null);assert(ctx.app.publicStatus().rows.every(r=>r.reason==='Устаревшая'));
 });
-test('full browser restart waits for server state, restores original source and starts 60 seconds without a controller',async()=>{
+test('full restart waits for authoritative state then restores canonical page presence without making old tabs fresh',async()=>{
   const ctx=await restarted(await started());
   ctx.socket.message(config());await settle();assert.equal(tabsMessages(ctx.socket).length,0);
   assert(ctx.api.store.recordingRecovery);assert.equal(ctx.app.publicStatus().recordingActive,null);
   ctx.socket.message(serverState(recorded));await settle();
-  const status=ctx.app.publicStatus();assert.equal(status.switchAt,ctx.app.now()+60000);
-  assert.equal(status.restartWaiting,true);assert.equal(status.controller,null);assert.equal(status.origin.url,url);
-  assert.equal(status.origin.id,undefined);assert.equal(status.rows[0].reason,'Устаревшая');
-  assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);assert.equal(commands(ctx).length,0);
+  const status=ctx.app.publicStatus();assert.equal(status.switchAt,null);assert.equal(status.restartWaiting,false);
+  assert.equal(status.controller.id,88);assert.equal(status.origin.url,url);assert.equal(ctx.app.tracker.entries.get(88).admitted,false);
+  assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);await advance(ctx,65000);assert.equal(commands(ctx).length,0);
 });
-test('recovery expiry requests stop after exactly 60 seconds plus delay, without refreshing old pages',async()=>{
-  const ctx=await restarted(await started());await handshake(ctx,config(),recorded);
+test('recovery expiry requests stop after exactly 60 seconds plus delay when the canonical page is absent',async()=>{
+  const ctx=await restarted(await started(),{tabs:[]});await handshake(ctx,config(),recorded);
   await advance(ctx,59999);assert.equal(commands(ctx).length,0);
   await advance(ctx,1);assert.equal(ctx.app.publicStatus().switchAt,null);assert.equal(commands(ctx).length,0);
   await advance(ctx,4999);assert.equal(commands(ctx).length,0);await advance(ctx,1);
@@ -46,53 +45,74 @@ test('recovery expiry requests stop after exactly 60 seconds plus delay, without
 });
 test('full restart recovery uses the locally configured delay after the 60-second transfer window',async()=>{
   const original=await started();original.api.store.settings.stopDelaySeconds=12;
-  const ctx=await restarted(original);await handshake(ctx,config({stop_delay_seconds:0}),recorded);
+  const ctx=await restarted(original,{tabs:[]});await handshake(ctx,config({stop_delay_seconds:0}),recorded);
   await advance(ctx,71999);assert.equal(commands(ctx).length,0);await advance(ctx,1);
   assert.equal(commands(ctx).length,1);assert.equal(ctx.app.command.revision,7);
 });
-test('F5 of a restored page cannot adopt control; explicit selection of it can',async()=>{
+test('F5 of a restored controller keeps identity and explicit selection does not need an arm',async()=>{
   const ctx=await restarted(await started());await handshake(ctx,config(),recorded);
-  await ctx.app.tabEvent({kind:'navigation',id:88,url,at:ctx.app.now()});assert.equal(ctx.app.publicStatus().controller,null);
+  await ctx.app.tabEvent({kind:'navigation',id:88,url,at:ctx.app.now()});assert.equal(ctx.app.publicStatus().controller.id,88);
   assert.equal((await ctx.app.uiMessage({kind:'select-controller'})).ok,true);
-  assert.equal(ctx.app.publicStatus().controller.id,88);assert.equal(ctx.app.publicStatus().switchAt,null);
   await advance(ctx,65000);assert.equal(commands(ctx).length,0);
 });
-test('a fresh same-room page adopts restored recording immediately while old duplicates remain stale',async()=>{
-  const ctx=await restarted(await started(),{detectionDelaySeconds:3});await handshake(ctx,config(),recorded);
+test('a fresh same-room page rescues an absent restored controller immediately',async()=>{
+  const ctx=await restarted(await started(),{tabs:[],detectionDelaySeconds:3});await handshake(ctx,config(),recorded);
   const next=url+'?fresh';ctx.api.tabs.push({id:89,url:next});await ctx.app.tabEvent({kind:'created',id:89,url:next,at:ctx.app.now()});
   assert.equal(ctx.app.publicStatus().controller.id,89);assert.equal(ctx.app.publicStatus().switchAt,null);
   assert.equal(ctx.app.publicStatus().notice,'Запись продолжена: повторно открыта та же комната встречи.');
   assert.equal(ctx.app.publicStatus().origin.url,url);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);
 });
-test('a fresh different same-GLOB room after restart ends the recovered recording instead of adopting it',async()=>{
-  const ctx=await restarted(await started());await handshake(ctx,config(),recorded);
+test('restart grace is not implicit permission to adopt an unrelated matching room',async()=>{
+  const ctx=await restarted(await started(),{tabs:[]});await handshake(ctx,config(),recorded);
   const next='https://meet.google.com/another-room';ctx.api.tabs.push({id:89,url:next});
   await ctx.app.tabEvent({kind:'created',id:89,url:next,at:ctx.app.now()});
-  assert.equal(ctx.app.publicStatus().controller,null);assert.equal(ctx.app.control.data.pageChange.id,89);
-  await ctx.app.snapshot();await ctx.timers.advance(3000);
-  assert.equal(commands(ctx).length,1);assert(commands(ctx)[0].urls.includes(core.CONTROL_URLS.stop));
+  assert.equal(ctx.app.publicStatus().controller.url,url);assert.equal(ctx.app.control.data.pageChange.id,89);
+  await advance(ctx,65000);assert.equal(commands(ctx).length,1);assert(commands(ctx)[0].urls.includes(core.CONTROL_URLS.stop));
   ctx.socket.message(serverState({state:'idle',owner:false,recording_active:false,recording_revision:8}));await settle();
   assert.equal(ctx.app.control.data.candidate.id,89);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[next]);
 });
-test('restored recording can link a nonmatching active tab and keeps original source through navigation',async()=>{
+test('restored recording rejects a nonmatching explicit controller',async()=>{
   const ctx=await restarted(await started(),{tabs:[{id:99,url:'https://docs.example/',active:true}]});await handshake(ctx,config(),recorded);
-  await ctx.app.uiMessage({kind:'select-controller'});ctx.api.tabs[0].url='https://docs.example/next';
-  await ctx.app.tabEvent({kind:'navigation',id:99,url:ctx.api.tabs[0].url,at:ctx.app.now()});
-  assert.equal(ctx.app.publicStatus().controller.url,'https://docs.example/next');assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);
-  ctx.api.tabs=[];await ctx.app.tabEvent({kind:'removed',id:99,at:ctx.app.now()});assert.equal(ctx.app.publicStatus().stopAt,ctx.app.now()+5000);
+  assert.equal((await ctx.app.uiMessage({kind:'select-controller'})).ok,false);
+  assert.equal(ctx.app.publicStatus().controller.url,url);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);
 });
 test('worker recreation and transport reconnect preserve absolute recovery deadlines',async()=>{
-  const ctx=await restarted(await started());await handshake(ctx,config(),recorded);const deadline=ctx.app.publicStatus().switchAt;
+  const ctx=await restarted(await started(),{tabs:[]});await handshake(ctx,config(),recorded);const deadline=ctx.app.publicStatus().switchAt;
   await advance(ctx,10000);const at=ctx.app.now();ctx.app.client.stop();
   const worker=await setup({api:ctx.api,now:()=>at});await handshake(worker,config(),recorded);
-  assert.equal(worker.app.publicStatus().switchAt,deadline);assert.equal(worker.app.publicStatus().controller,null);
+  assert.equal(worker.app.publicStatus().switchAt,deadline);assert.equal(worker.app.publicStatus().controller.url,url);
   worker.socket.close();await settle();await worker.app.alarm();const socket=worker.sockets.at(-1);socket.open();
   await handshake({...worker,socket},config(),recorded);assert.equal(worker.app.publicStatus().switchAt,deadline);
 });
 test('worker eviction during the first restart handshake does not lose the pending durable context',async()=>{
-  const ctx=await restarted(await started());ctx.socket.message(config());await settle();ctx.app.client.stop();
+  const ctx=await restarted(await started(),{tabs:[]});ctx.socket.message(config());await settle();ctx.app.client.stop();
   const worker=await setup({api:ctx.api});await handshake(worker,config(),recorded);
   assert.equal(worker.app.publicStatus().restartWaiting,true);assert.equal(worker.app.publicStatus().origin.url,url);
+});
+test('full restart preserves cross-GLOB controller identity separately from immutable source history',async()=>{
+  const original=await started(),next='https://zoom.us/controller';
+  original.socket.message(config({patterns:[glob,'*zoom.us/*']}));await settle();
+  original.api.tabs.push({id:2,url:next,active:true});
+  assert.equal((await original.app.uiMessage({kind:'select-controller'})).ok,true);
+  assert.equal(original.api.store.recordingRecovery.source_url,url);assert.equal(original.api.store.recordingRecovery.controller_url,next);
+  const ctx=await restarted(original,{tabs:[{id:88,url},{id:89,url:next+'?restored=1'}]});
+  await handshake(ctx,config({patterns:[glob,'*zoom.us/*']}),recorded);
+  assert.equal(ctx.app.publicStatus().controller.id,89);assert.equal(ctx.app.publicStatus().controller.glob,'*zoom.us/*');
+  assert.equal(ctx.app.publicStatus().origin.url,url);assert.deepEqual(tabsMessages(ctx.socket).at(-1).urls,[url]);
+  ctx.api.tabs=ctx.api.tabs.filter(tab=>tab.id!==89);await ctx.app.tabEvent({kind:'removed',id:89});
+  // The original history page cannot stand in for the rebound target.
+  await advance(ctx,5000);assert.equal(commands(ctx).length,1);
+});
+test('an explicitly armed one-shot survives full browser restart with its original deadline, then stays consumed',async()=>{
+  const original=await started();await original.app.uiMessage({kind:'wait-switch'});const deadline=original.app.control.data.switchAt;
+  const ctx=await restarted(original);await handshake(ctx,config(),recorded);
+  assert.equal(ctx.app.control.data.switchAt,deadline);assert.equal(ctx.app.control.data.switchArmed,true);
+  const next='https://meet.google.com/second';ctx.api.tabs.push({id:89,url:next});
+  await ctx.app.tabEvent({kind:'created',id:89,url:next,at:ctx.app.now()});
+  assert.equal(ctx.app.publicStatus().controller.id,89);assert.equal(ctx.app.control.data.switchAt,undefined);
+  const again=await restarted(ctx,{tabs:[{id:90,url:next}]});await handshake(again,config(),recorded);
+  assert.equal(again.app.publicStatus().controller.id,90);assert.equal(again.app.control.data.switchArmed,false);
+  assert.equal(again.app.publicStatus().switchAt,null);assert.equal(again.api.store.recordingRecovery.switch_at,undefined);
 });
 test('restart rejects ended, changed and unowned recordings without binding old pages or stopping another meeting',async()=>{
   for(const state of [
@@ -137,7 +157,7 @@ test('automatic stop waiting for ack cannot replay against a different recording
   assert.equal(ctx.app.command,null);assert.equal(tabsMessages(socket).filter(m=>m.command_id).length,0);
 });
 test('offline expiry retains absolute deadline and stops only after fresh same-recording state',async()=>{
-  const ctx=await restarted(await started());await handshake(ctx,config(),recorded);const deadline=ctx.app.publicStatus().switchAt;
+  const ctx=await restarted(await started(),{tabs:[]});await handshake(ctx,config(),recorded);const deadline=ctx.app.publicStatus().switchAt;
   ctx.app.client.stop();ctx.app.recordingKnown=false;await ctx.timers.advance(66000);
   assert.equal(commands(ctx).length,0);assert.equal(ctx.app.control.data.switchAt,deadline);
   await ctx.app.reload();const socket=ctx.sockets.at(-1);socket.open();await handshake({...ctx,socket},config(),recorded);

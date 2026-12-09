@@ -11,11 +11,15 @@ test('real popup scripts render source/list, send controls and never render URL 
   const status={ok:true,status:'online',version:'0.1.0',port:52469,recordingActive:true,canControl:true,canAnswer:false,openCount:1,rows:[row],origin:{id:1,url:malicious,glob:row.glob},controller:{id:1,url:malicious},lastHeartbeat:Date.now()};
   const calls=[];let interval;
   const sandbox={document:{getElementById:id=>{assert(nodes[id],'Missing '+id);return nodes[id];},createElement:()=>node()},
-    LMA:{browserApi:{openOptions(){}},ui:{showStatus(){},async request(message){calls.push(message);return message.kind==='status'?structuredClone(status):message.kind==='active-tab'?{ok:true,tab:{id:88,url:malicious}}:{ok:true};}}},
+    LMA:{browserApi:{openOptions(){}},ui:{showStatus(){},async request(message){calls.push(message);return message.kind==='status'?structuredClone(status):message.kind==='active-tab'?{ok:true,canBind:true,tab:{id:88,url:malicious}}:{ok:true};}}},
     setInterval:fn=>(interval=fn,1),clearInterval(){},addEventListener(){}};
   vm.createContext(sandbox);vm.runInContext(await readFile(new URL('../src/popup.js',import.meta.url),'utf8'),sandbox);
   for(let i=0;i<8;i++)await new Promise(resolve=>setImmediate(resolve));
   assert.equal(nodes['source-url'].textContent,malicious);assert.equal(nodes['record-circle'].hidden,true);assert.equal(nodes['record-square'].hidden,false);
+  assert.equal(nodes['select-controller-panel'].hidden,false,'rebind must be visible without arming a switch');
+  assert.equal(nodes['select-controller'].disabled,false);
+  assert.match(nodes['wait-switch'].textContent,/Не останавливать запись/);
+  await nodes['select-controller'].handlers.click();assert(calls.some(m=>m.kind==='select-controller'));
   nodes.matches.handlers.click();assert.equal(nodes['url-view'].hidden,false);
   const group=nodes['url-list'].children[0],entry=group.children[2];assert.equal(entry.children[0].children[0].textContent,malicious);
   await entry.children[1].handlers.click();assert(calls.some(m=>m.kind==='close-tab'&&m.tabId===1));

@@ -300,14 +300,36 @@
           await this.snapshot(true);return{ok:true};
         case 'wait-switch':
           if(!this.publicStatus().canControl)return{ok:false,error:'Нет связи с приложением.'};
-          try{this.control.startSwitch();await this.control.persist();await this.snapshot(true);return{ok:true};}catch(error){return{ok:false,error:error.message};}
+          try{
+            const task=this.scans.then(async()=>{
+              if(!this.publicStatus().canControl)throw new Error('Действие уже отправлено. Дождитесь подтверждения приложения.');
+              this.control.startSwitch();await this.control.persist();
+            });
+            this.scans=task.catch(()=>{});await task;
+            await this.snapshot(true);return{ok:true};
+          }catch(error){return{ok:false,error:error.message};}
         case 'select-controller':
           if(!this.publicStatus().canControl)return{ok:false,error:'Нет связи с приложением.'};
-          try{this.control.select(await this.api.activeTab());await this.control.persist();await this.snapshot(true);return{ok:true};}catch(error){return{ok:false,error:error.message};}
+          try{
+            const tab=await this.api.activeTab();
+            const index=ns.isControlUrl(tab?.url)?-1:this.expressions.findIndex(re=>re.test(tab?.url||''));
+            if(!tab||index<0)return{ok:false,error:'Активная страница не соответствует настроенным GLOB.'};
+            const task=this.scans.then(async()=>{
+              if(!this.publicStatus().canControl)throw new Error('Действие уже отправлено. Дождитесь подтверждения приложения.');
+              this.control.select({...tab,glob:this.config.patterns[index]});
+              await this.control.persist();
+            });
+            this.scans=task.catch(()=>{});await task;
+            await this.snapshot(true);return{ok:true};
+          }catch(error){return{ok:false,error:error.message};}
         case 'open-app':
           if(!this.settings?.port)return{ok:false,error:'Укажите порт в настройках.'};
           await this.api.openTab(`http://127.0.0.1:${this.settings.port}/`);return{ok:true};
-        case 'active-tab': { const tab=await this.api.activeTab();return{ok:true,tab:tab?{id:tab.id,url:tab.url||'',title:tab.title||''}:null}; }
+        case 'active-tab': {
+          const tab=await this.api.activeTab();
+          const matches=!!tab&&!ns.isControlUrl(tab.url)&&this.expressions.some(re=>re.test(tab.url||''));
+          return{ok:true,canBind:matches&&!!this.publicStatus().canControl,tab:tab?{id:tab.id,url:tab.url||'',title:tab.title||''}:null};
+        }
         case 'close-tab':case 'close-all':{
           await this.snapshot(); const rows=this.publicStatus().rows;
           const allowed=rows.filter(row=>message.kind==='close-all'||row.id===message.tabId);

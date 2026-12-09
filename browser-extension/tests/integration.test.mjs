@@ -96,16 +96,16 @@ test('real WebSocket: application and record_manual recording survive missing br
   assert.equal(mock.metrics().owner,null);assert.equal(mock.metrics().state,'idle');
   app.client.stop();clock+=2000;mock.poll();assert.equal(mock.metrics().active,true);assert.equal(mock.metrics().stops,0);
 });
-test('real WebSocket: full browser restart restores same client session and enters recovery with all restored pages old',async t=>{
+test('real WebSocket: full browser restart restores canonical controller presence while other restored pages stay old',async t=>{
   const {mock,api,app,url}=await fixture(t,{mode:'auto'});await until(()=>app.active&&!!api.store.recordingRecovery);
   app.client.stop();await until(()=>mock.metrics().lost===1);
   const restartedApi=fakeApi({history:false,data:structuredClone(api.store),tabs:[{id:200,url}]});
   const restarted=new core.ExtensionApp(restartedApi);t.after(()=>{restarted.timers.clearTimeout(restarted.detectionTimer);restarted.client?.stop();});
-  await restarted.reload();await until(()=>restarted.status==='online'&&restarted.publicStatus().restartWaiting);
+  await restarted.reload();await until(()=>restarted.status==='online'&&restarted.publicStatus().controller?.id===200);
   assert.equal(mock.metrics().lost,0);assert.equal(mock.metrics().starts,1);assert.equal(mock.metrics().stops,0);
-  assert.equal(restarted.publicStatus().controller,null);assert.equal(restarted.publicStatus().rows[0].reason,'Устаревшая');
-  assert.equal(restarted.publicStatus().origin.url,url);await restarted.uiMessage({kind:'select-controller'});
-  assert.equal(restarted.publicStatus().controller.id,200);assert.equal(restarted.publicStatus().switchAt,null);
+  assert.equal(restarted.tracker.entries.get(200).admitted,false);assert.equal(restarted.publicStatus().restartWaiting,false);
+  assert.equal(restarted.publicStatus().origin.url,url);assert.equal(restarted.publicStatus().switchAt,null);
+  assert.equal((await restarted.uiMessage({kind:'select-controller'})).ok,true);
 });
 test('real WebSocket: disabling integration releases session without stopping audio and cancels local control',async t=>{
   const {mock,api,app}=await fixture(t,{mode:'auto'});await until(()=>app.active);await app.uiMessage({kind:'wait-switch'});
@@ -126,12 +126,11 @@ test('mock journal: process restart publishes false and counts previous active s
 test('real WebSocket: controller stop delay is executed by extension using stop_manual',async t=>{
   const {mock,api,app}=await fixture(t,{mode:'auto',stopDelaySeconds:0});await until(()=>app.active);
   api.tabs=[];await app.tabEvent({kind:'removed',id:1});
-  await until(()=>mock.metrics().stops===1&&!app.command);assert.equal(app.publicStatus().recordingActive,false);
+  await until(()=>mock.metrics().stops===1&&!app.command&&app.publicStatus().recordingActive===false);
 });
 test('real WebSocket: another room under the same GLOB stops the old meeting and starts a new one',async t=>{
   const {mock,api,app,url}=await fixture(t,{mode:'auto'});await until(()=>app.active);
-  await app.uiMessage({kind:'wait-switch'});
-  const next=url+'/another-room';api.tabs.push({id:2,url:next});
+  const next=url+'/another-room';api.tabs=[{id:2,url:next}];
   await app.tabEvent({kind:'created',id:2,url:next,at:Date.now()});
   assert.equal(app.publicStatus().controller.id,1);assert.equal(mock.metrics().starts,1);
   await until(()=>mock.metrics().starts===2&&app.active&&app.publicStatus().origin?.url===next,5000);

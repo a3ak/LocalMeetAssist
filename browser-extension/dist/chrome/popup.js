@@ -45,17 +45,17 @@
     document.getElementById('controller-url').textContent = data.controller?.url || '';
     const waiting = !!data.switchAt;
     const left = waiting ? Math.max(0, Math.ceil((data.switchAt - Date.now()) / 1000)) : 0;
-    document.getElementById('wait-switch').textContent = waiting ? 'Обновить ожидание · ' + time(left) : 'Ожидать переключение · 60 с';
+    document.getElementById('wait-switch').textContent = waiting ? 'Следующий переход без остановки · ' + time(left) : 'Не останавливать запись · следующий переход';
     document.getElementById('wait-switch').disabled = sending || !data.canControl;
     document.getElementById('switch-progress').hidden = !waiting;
     document.getElementById('switch-progress-fill').style.width = (left / 60 * 100) + '%';
-    document.getElementById('select-controller-panel').hidden = !waiting;
+    document.getElementById('select-controller-panel').hidden = !active || !data.origin;
     document.getElementById('select-controller').disabled = sending || !data.canControl;
-    if (waiting) {
+    if (active && data.origin) {
       const current = await ui.request({ kind: 'active-tab' });
       document.getElementById('active-tab-title').textContent = current.tab?.title || 'Активная вкладка';
       document.getElementById('active-tab-url').textContent = current.tab?.url || 'Недоступна';
-      document.getElementById('select-controller').disabled ||= !current.tab;
+      document.getElementById('select-controller').disabled ||= !current.tab || current.canBind !== true;
     }
     const notice = document.getElementById('recording-notice');
     notice.hidden = !data.notice || !active;
