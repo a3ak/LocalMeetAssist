@@ -229,8 +229,13 @@ jobs:
           ls -lh dist
           # Повторный запуск не должен падать: сначала пробуем создать,
           # затем догружаем файлы с перезаписью.
+          notes="docs/releases/${tag}.md"
+          notes_args=(--generate-notes)
+          if [ -f "$notes" ]; then
+            notes_args=(--notes-file "$notes")
+          fi
           gh release create "$tag" \
             --title "LocalMeetAssist ${version}" \
-            --generate-notes \
+            "${notes_args[@]}" \
             dist/*.tar.gz dist/*.zip dist/*.dmg dist/*.deb dist/*.rpm dist/SHA256SUMS \
           || gh release upload "$tag" dist/*.tar.gz dist/*.zip dist/*.dmg dist/*.deb dist/*.rpm dist/SHA256SUMS --clobber

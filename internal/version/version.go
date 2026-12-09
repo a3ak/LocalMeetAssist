@@ -4,5 +4,5 @@ package version
 // Version is reported by the CLI, the HTTP health/diagnostics endpoints and
 // the startup log. It is a variable so release builds can inject the tag:
 //
-//	go build -ldflags "-X localmeetassist/internal/version.Version=0.1.0"
-var Version = "0.3.2"
+//	go build -ldflags "-X localmeetassist/internal/version.Version=0.3.3"
+var Version = "0.3.3"

@@ -4,7 +4,9 @@
 
 [Русский](#русский) · [English](#english)
 
-> **Development preview — 0.1.0.** Проект в активной разработке. Форматы конфигурации и данных ещё могут меняться.
+> **Development preview — 0.3.3.** Проект в активной разработке. Форматы конфигурации и данных ещё могут меняться.
+>
+> Текущая версия приложения — **0.3.3**, расширений Chrome/Edge и Firefox — **0.1.6**. Готовые пакеты публикуются в [GitHub Releases](https://github.com/a3ak/LocalMeetAssist/releases).
 
 ![Календарь LocalMeetAssist в тёмной теме](docs/images/calendar-dark.png)
 
@@ -26,7 +28,7 @@ LocalMeetAssist записывает встречу с микрофона и с�
 
 - пишет микрофон и системный звук отдельными дорожками, поэтому ваш голос и голоса собеседников не смешиваются;
 - переживает смену устройств во время встречи: если пропало устройство вывода (отключили монитор с колонками, переключились на наушники или Bluetooth) или входное устройство микрофона, захват пересоздаётся на текущем устройстве, пауза дописывается тишиной, а в карточке встречи появляется предупреждение;
-- делает общий смешанный поток для удобства прослушивания встречи и подавляет эхо и повторяющиеся реплики;
+- делает общий смешанный поток для удобства прослушивания встречи, подавляет акустическое эхо и удаляет повторяющиеся системные реплики даже внутри длинных микрофонных фрагментов, сохраняя локальную речь вокруг них;
 - запуск записи встречи можно выполнить кнопкой в интерфейсе, с помощью горячей клавиши или автоматически из браузера при использовании плагина, который обнаруживает заранее заданные комнаты конференций;
 
 **Расшифровка и спикеры**
@@ -35,6 +37,7 @@ LocalMeetAssist записывает встречу с микрофона и с�
 - отделяет речь от тишины (Silero VAD) — обработка идёт быстрее, а повторов меньше;
 - разделяет удалённых участников по голосам (PyAnnote + WeSpeaker);
 - позволяет указать число участников, переименовывать спикеров, объединять их и переносить реплики — по одной или пачкой: Shift-клик выделяет диапазон подряд идущих фрагментов, а «Новый спикер» добавляет участника, которого система не нашла;
+- даёт прослушивать каждую размеченную реплику прямо в транскрипте, редактировать её текст и быстро переходить между компактными карточками спикеров через закреплённую навигацию;
 - ищет и заменяет текст в транскрипте и протоколе — обычной строкой или регулярным выражением, с подсчётом совпадений и учётом регистра;
 - показывает прогресс по каждому этапу и даёт повторить или отменить любой из них.
 
@@ -230,13 +233,14 @@ sudo apt install build-essential pkg-config libx11-dev libayatana-appindicator3-
 
 Расширение избавляет от ручного запуска: оно следит за вкладками, подходящими под маски встреч, и само начинает запись или предлагает подтвердить её. Аудио по-прежнему захватывает приложение — расширение не получает доступ ни к микрофону, ни к экрану, ни к звуку вкладки.
 
-Поддерживаются Chrome, Edge и Firefox. Готовые сборки лежат в репозитории:
+Поддерживаются Chrome, Edge и Firefox. Текущая версия расширений — **0.1.6**. Устанавливаемые ZIP публикуются вместе с выпуском приложения в [GitHub Releases](https://github.com/a3ak/LocalMeetAssist/releases); исходные готовые каталоги также лежат в репозитории:
 
 ```text
 browser-extension/dist/chrome     для Chrome и Edge
 browser-extension/dist/firefox    для Firefox
-browser-extension/packages/       те же сборки в ZIP — для подписи или переноса
 ```
+
+Имена файлов выпуска: `localmeetassist-chrome-0.1.6.zip` и `localmeetassist-firefox-0.1.6.zip`. Каталоги `artifacts/` и `packages/` создаются локально командой упаковки и намеренно не хранятся в Git.
 
 **Подготовьте приложение**
 
@@ -257,7 +261,7 @@ browser-extension/packages/       те же сборки в ZIP — для по�
 **Установка в Firefox**
 
 - *Временно, для проверки:* `about:debugging#/runtime/this-firefox` → **«Загрузить временное дополнение»** → `browser-extension/dist/firefox/manifest.json`. Такое дополнение исчезнет при перезапуске браузера.
-- *Постоянно:* обычному Firefox Release нужен подписанный XPI. Отправьте `browser-extension/packages/localmeetassist-firefox-0.1.0.zip` на подпись в [AMO Developer Hub](https://addons.mozilla.org/developers/) — можно выбрать самостоятельное распространение без публичной карточки — и установите полученный файл через `about:addons` → **«Установить дополнение из файла»**.
+- *Постоянно:* обычному Firefox Release нужен подписанный XPI. Отправьте `localmeetassist-firefox-0.1.6.zip` из GitHub Release на подпись в [AMO Developer Hub](https://addons.mozilla.org/developers/) — можно выбрать самостоятельное распространение без публичной карточки — и установите полученный файл через `about:addons` → **«Установить дополнение из файла»**.
 
 **Сборка расширения из исходников**
 
@@ -384,6 +388,10 @@ npm test
 ---
 ## English
 
+> **Development preview — 0.3.3.** Configuration and data formats may still change.
+>
+> Current versions: application **0.3.3**, Chrome/Edge and Firefox extensions **0.1.6**. Ready-to-install packages are published in [GitHub Releases](https://github.com/a3ak/LocalMeetAssist/releases).
+
 ### What it is
 
 LocalMeetAssist records a meeting from the microphone and system audio, transcribes the speech, works out who spoke when, and keeps the result in a local archive attached to the meeting in its own calendar. Recognition and speaker separation run on your own computer and nothing goes to the cloud. Network access is only needed to download models and, if you cannot host an LLM locally, to call an external LLM over the OpenAI API to produce a summary (meeting minutes).
@@ -396,7 +404,7 @@ The application captures audio itself, while the control interface opens in a br
 
 - captures the microphone and system audio as separate tracks, so your voice and your guests' voices never blend;
 - survives device changes mid-meeting: if the output device disappears (a monitor with speakers is disconnected, audio switches to headphones or Bluetooth) or the microphone input changes, capture is recreated on the current device, the gap is padded with silence, and the meeting card shows a warning;
-- produces a mixed track for convenient listening and suppresses echo and duplicated lines;
+- produces a mixed track for convenient listening, suppresses acoustic echo, and removes duplicated system utterances even when they are embedded in long microphone segments while preserving surrounding local speech;
 - recording can be started from a button in the interface, with a hotkey, or automatically from the browser by the plugin that detects preconfigured conference rooms;
 
 **Transcription and speakers**
@@ -405,6 +413,7 @@ The application captures audio itself, while the control interface opens in a br
 - separates speech from silence (Silero VAD), which speeds up processing and reduces repetitions;
 - separates remote participants by voice (PyAnnote + WeSpeaker);
 - lets you set the participant count, rename speakers, merge them, and move lines — one by one or in bulk: Shift-click selects a range of consecutive fragments, and “New speaker” adds a participant the system missed;
+- plays each timed utterance directly from the transcript, lets you edit its text, and provides sticky navigation between compact speaker cards;
 - finds and replaces text in the transcript and the minutes — as plain text or a regular expression, with a match count and case sensitivity;
 - reports progress for every stage and lets you retry or cancel any of them.
 
@@ -592,13 +601,14 @@ A disabled automatic stage is not lost — you can always run it manually from t
 
 The extension removes the manual step: it watches tabs that match your meeting masks and either starts recording or asks you to confirm. Audio is still captured by the application — the extension never gets access to the microphone, the screen, or tab audio.
 
-Chrome, Edge, and Firefox are supported. Ready builds are in the repository:
+Chrome, Edge, and Firefox are supported. The current extension version is **0.1.6**. Installable ZIP files are published with the application in [GitHub Releases](https://github.com/a3ak/LocalMeetAssist/releases); ready source directories are also kept in the repository:
 
 ```text
 browser-extension/dist/chrome     for Chrome and Edge
 browser-extension/dist/firefox    for Firefox
-browser-extension/packages/       the same builds as ZIP files for signing or transfer
 ```
+
+Release assets are named `localmeetassist-chrome-0.1.6.zip` and `localmeetassist-firefox-0.1.6.zip`. Local `artifacts/` and `packages/` directories are generated by the packaging command and intentionally excluded from Git.
 
 **Prepare the application**
 
@@ -619,7 +629,7 @@ If your company policy forbids Developer mode, an administrator has to allow the
 **Install in Firefox**
 
 - *Temporary, for testing:* `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → `browser-extension/dist/firefox/manifest.json`. Such an add-on disappears when the browser restarts.
-- *Permanent:* Firefox Release requires a signed XPI. Submit `browser-extension/packages/localmeetassist-firefox-0.1.0.zip` to [AMO Developer Hub](https://addons.mozilla.org/developers/) for signing — self-distribution without a public listing is allowed — and install the resulting file via `about:addons` → **Install Add-on From File**.
+- *Permanent:* Firefox Release requires a signed XPI. Submit `localmeetassist-firefox-0.1.6.zip` from the GitHub Release to [AMO Developer Hub](https://addons.mozilla.org/developers/) for signing — self-distribution without a public listing is allowed — and install the resulting file via `about:addons` → **Install Add-on From File**.
 
 **Build the extension from source**
 
