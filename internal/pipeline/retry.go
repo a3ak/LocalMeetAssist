@@ -118,7 +118,9 @@ func (r *Runner) retryDiarization(ctx context.Context, uid string) error {
 			micSegments[index].SpeakerID = "microphone_owner"
 		}
 		if r.cfg.Transcription.EchoDedupEnabled {
-			micSegments, _ = deduplicateEcho(micSegments, diarizationSegments, int64(r.cfg.Transcription.EchoTimeToleranceMS), r.cfg.Transcription.EchoTextSimilarity)
+			var dropped []model.Segment
+			micSegments, dropped = deduplicateEcho(micSegments, diarizationSegments, int64(r.cfg.Transcription.EchoTimeToleranceMS), r.cfg.Transcription.EchoTextSimilarity)
+			r.logger.Printf("echo deduplication completed uid=%s retry=diarizing kept=%d dropped=%d threshold=%.2f tolerance_ms=%d", uid, len(micSegments), len(dropped), r.cfg.Transcription.EchoTextSimilarity, r.cfg.Transcription.EchoTimeToleranceMS)
 		}
 		merged = mergeSegments(micSegments, diarizationSegments)
 	}

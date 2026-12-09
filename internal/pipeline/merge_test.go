@@ -55,6 +55,67 @@ func TestDeduplicateEchoComparesCombinedSystemSegments(t *testing.T) {
 	}
 }
 
+func TestDeduplicateEchoRemovesRemotePhraseInsideLongMicrophoneSegment(t *testing.T) {
+	microphone := []model.Segment{{
+		StartMS: 387300, EndMS: 407300, Source: "microphone",
+		Text: "Какой-то из этих двух вариантов предлагаю сделать. А что такое ГМИ? ГМИ — это группа сопровождения мониторинга. Это Харитонов Андрей.",
+	}}
+	system := []model.Segment{
+		{StartMS: 396098, EndMS: 398142, Source: "system", Text: "А что такое ГМИ?"},
+		{StartMS: 403266, EndMS: 405278, Source: "system", Text: "Харитонов Андрей"},
+	}
+
+	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.82)
+	if len(kept) != 2 {
+		t.Fatalf("local speech around the remote phrase must be retained as two parts: %+v", kept)
+	}
+	if kept[0].Text != "Какой-то из этих двух вариантов предлагаю сделать" ||
+		kept[1].Text != "ГМИ — это группа сопровождения мониторинга. Это Харитонов Андрей" {
+		t.Fatalf("unexpected retained local parts: %+v", kept)
+	}
+	if len(dropped) != 1 || dropped[0].Text != "А что такое ГМИ" {
+		t.Fatalf("embedded remote phrase was not isolated: %+v", dropped)
+	}
+	for _, segment := range append(kept, dropped...) {
+		if segment.StartMS < microphone[0].StartMS || segment.EndMS > microphone[0].EndMS || segment.EndMS <= segment.StartMS {
+			t.Fatalf("split segment has invalid timing: %+v", segment)
+		}
+	}
+}
+
+func TestDeduplicateEchoKeepsPartialDifferentSimultaneousSpeech(t *testing.T) {
+	microphone := []model.Segment{{
+		StartMS: 1000, EndMS: 5000, Source: "microphone", ID: "mic-original",
+		Text: "Я предлагаю проверить новый механизм авторизации завтра утром",
+	}}
+	system := []model.Segment{{StartMS: 1800, EndMS: 4000, Source: "system", Text: "Нужно обсудить сроки поставки оборудования"}}
+
+	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.82)
+	if len(kept) != 1 || kept[0] != microphone[0] || len(dropped) != 0 {
+		t.Fatalf("different overlapping speech must remain untouched: kept=%+v dropped=%+v", kept, dropped)
+	}
+}
+
+func TestDeduplicateEchoDoesNotPartiallyRemoveTwoWordAcknowledgement(t *testing.T) {
+	microphone := []model.Segment{{StartMS: 1000, EndMS: 5000, Source: "microphone", Text: "Да конечно я проверю это самостоятельно"}}
+	system := []model.Segment{{StartMS: 1000, EndMS: 1800, Source: "system", Text: "Да конечно"}}
+
+	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.72)
+	if len(kept) != 1 || kept[0] != microphone[0] || len(dropped) != 0 {
+		t.Fatalf("short common acknowledgements must not erase local speech: kept=%+v dropped=%+v", kept, dropped)
+	}
+}
+
+func TestDeduplicateEchoPartialMatchRequiresWordOrder(t *testing.T) {
+	microphone := []model.Segment{{StartMS: 1000, EndMS: 5000, Source: "microphone", Text: "Первый третий второй ответ я проверю сам"}}
+	system := []model.Segment{{StartMS: 1000, EndMS: 3000, Source: "system", Text: "Первый второй третий ответ"}}
+
+	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.82)
+	if len(kept) != 1 || kept[0] != microphone[0] || len(dropped) != 0 {
+		t.Fatalf("reordered common words must not be cut from a mixed segment: kept=%+v dropped=%+v", kept, dropped)
+	}
+}
+
 func TestAssignSystemSpeakersUsesLargestOverlap(t *testing.T) {
 	segments := []model.Segment{
 		{StartMS: 100, EndMS: 900, Source: "system", Text: "Первый"},
