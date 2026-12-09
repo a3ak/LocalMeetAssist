@@ -62,6 +62,7 @@ func TestDeduplicateEchoRemovesRemotePhraseInsideLongMicrophoneSegment(t *testin
 	}}
 	system := []model.Segment{
 		{StartMS: 396098, EndMS: 398142, Source: "system", Text: "А что такое ГМИ?"},
+		{StartMS: 401602, EndMS: 402718, Source: "system", Text: "Это"},
 		{StartMS: 403266, EndMS: 405278, Source: "system", Text: "Харитонов Андрей"},
 	}
 
@@ -80,6 +81,22 @@ func TestDeduplicateEchoRemovesRemotePhraseInsideLongMicrophoneSegment(t *testin
 		if segment.StartMS < microphone[0].StartMS || segment.EndMS > microphone[0].EndMS || segment.EndMS <= segment.StartMS {
 			t.Fatalf("split segment has invalid timing: %+v", segment)
 		}
+	}
+}
+
+func TestDeduplicateEchoDoesNotDropWholeMixedSegmentAtLowThreshold(t *testing.T) {
+	microphone := []model.Segment{{
+		StartMS: 1000, EndMS: 6000, Source: "microphone",
+		Text: "Локальное вступление перед вопросом. А что такое ГМИ?",
+	}}
+	system := []model.Segment{{StartMS: 3500, EndMS: 5000, Source: "system", Text: "А что такое ГМИ?"}}
+
+	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.72)
+	if len(kept) != 1 || kept[0].Text != "Локальное вступление перед вопросом" {
+		t.Fatalf("local prefix must survive whole-segment similarity: kept=%+v", kept)
+	}
+	if len(dropped) != 1 || dropped[0].Text != "А что такое ГМИ" {
+		t.Fatalf("only the embedded remote phrase must be removed: dropped=%+v", dropped)
 	}
 }
 
@@ -113,6 +130,16 @@ func TestDeduplicateEchoPartialMatchRequiresWordOrder(t *testing.T) {
 	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.82)
 	if len(kept) != 1 || kept[0] != microphone[0] || len(dropped) != 0 {
 		t.Fatalf("reordered common words must not be cut from a mixed segment: kept=%+v dropped=%+v", kept, dropped)
+	}
+}
+
+func TestDeduplicateEchoPartialMatchRequiresSystemCoverage(t *testing.T) {
+	microphone := []model.Segment{{StartMS: 1000, EndMS: 5000, Source: "microphone", Text: "Срок действия токена проверю сам завтра"}}
+	system := []model.Segment{{StartMS: 1000, EndMS: 4000, Source: "system", Text: "Нужно подробно обсудить срок действия токена и новый механизм авторизации"}}
+
+	kept, dropped := deduplicateEcho(microphone, system, 1500, 0.82)
+	if len(kept) != 1 || kept[0] != microphone[0] || len(dropped) != 0 {
+		t.Fatalf("three words from a long system phrase must not be cut: kept=%+v dropped=%+v", kept, dropped)
 	}
 }
 

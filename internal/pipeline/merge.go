@@ -76,18 +76,6 @@ func removePartialEcho(mic model.Segment, system []model.Segment, threshold floa
 			ranges = append(ranges, match)
 		}
 	}
-	if len(system) > 1 {
-		var combined strings.Builder
-		for _, segment := range system {
-			if combined.Len() > 0 {
-				combined.WriteByte(' ')
-			}
-			combined.WriteString(segment.Text)
-		}
-		if match, ok := bestEchoWordRange(values, transcriptWords(combined.String()), threshold); ok {
-			ranges = append(ranges, match)
-		}
-	}
 	if len(ranges) == 0 {
 		return []model.Segment{mic}, nil
 	}
@@ -159,11 +147,7 @@ func bestEchoWordRange(microphone, system []string, threshold float64) (transcri
 				continue
 			}
 			dice := 2 * float64(common) / float64(length+len(system))
-			shorter := length
-			if len(system) < shorter {
-				shorter = len(system)
-			}
-			containment := float64(common) / float64(shorter)
+			containment := float64(common) / float64(len(system))
 			strength := dice
 			if containment >= maxFloat(threshold, 0.80) && containment > strength {
 				strength = containment
@@ -285,10 +269,11 @@ func echoTextMatch(left, right string, threshold float64) bool {
 	if len(a) <= 2 || len(b) <= 2 {
 		return strings.Join(a, " ") == strings.Join(b, " ")
 	}
-	if transcriptSimilarity(left, right) >= threshold {
+	common := commonWordCount(a, b)
+	microphoneCoverage := float64(common) / float64(len(a))
+	if transcriptSimilarity(left, right) >= threshold && microphoneCoverage >= threshold {
 		return true
 	}
-	common := commonWordCount(a, b)
 	// Containment is directional: the microphone hypothesis may be a truncated
 	// acoustic copy of a longer, clean system hypothesis. The reverse does not
 	// prove that the entire microphone segment is echo: a long ASR segment can
