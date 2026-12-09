@@ -16,6 +16,26 @@ python3 scripts/audit-model-downloads.py --self-test
 
 Полный журнал предпубликационной проверки 0.3.2: [регрессионный отчёт](<release-audits/2026-12-02-regression.md>). Доступность всех shipped ссылок моделей проверена отдельно: [аудит загрузок](<release-audits/2026-12-02-model-downloads.md>).
 
+### Снимки интерфейса для README
+
+Скриншоты в `docs/images` сделаны с настоящего интерфейса, но на синтетических
+данных — реальные встречи в них не попадают. Демонстрационный сервер создаёт
+четыре встречи во временном каталоге, поэтому локальная база, модели и настройки
+не затрагиваются:
+
+```bash
+go build -o /tmp/lma-demo-server ./cmd/demo-screenshots
+mkdir -p /tmp/lma-demo && (cd /tmp/lma-demo && /tmp/lma-demo-server -port 46123)
+```
+
+Сервер печатает одноразовую ссылку `http://127.0.0.1:46123/?ui=…`. Дальше нужен
+Chrome: откройте ссылку в headless-профиле с `--remote-debugging-port`, дождитесь
+загрузки календаря, откройте карточку встречи (`openDetail(uid)`, вкладки
+`showTab('transcript')` и `showTab('speakers')`) и диалог моделей, затем сохраните
+кадры 1600×1000. Снимайте окно шириной не менее 1600 px: на 1440 px верхняя
+панель с кнопками обрезается. Файлы снимков: `calendar-dark.png`,
+`meeting-details-dark.png`, `transcript-dark.png`, `models-dark.png`.
+
 `TestRecordingCalendarEndToEnd` использует встроенный синтетический PCM-backend и
 проверяет полный цикл: API запуска → два WAV → остановка → смешивание → артефакты →
 запись календаря. В тестах нет зависимости от FFmpeg и реального аудиоустройства.

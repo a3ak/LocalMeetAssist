@@ -64,13 +64,17 @@ LocalMeetAssist записывает встречу с микрофона и с�
 
 ### Как выглядит
 
-Главный экран — календарь встреч. Воронка в углу открывает поиск и фильтры, «+» создаёт встречу вручную, «● Начать запись» запускает запись сразу. Справа — список встреч за выбранный период: наведите на встречу в календаре, и её карточка подсветится, а по нажатию откроется транскрипт со спикерами, саммари и аудио.
+Главный экран — календарь встреч. Воронка в углу открывает поиск и фильтры, «+» создаёт встречу вручную, «● Начать запись» запускает запись сразу. Справа — список встреч за выбранный период: наведите на встречу в календаре, и её карточка подсветится, а по нажатию откроется транскрипт со спикерами, саммари и аудио. У каждой размеченной реплики есть кнопка ▶ для прослушивания, а закреплённые пилюли в разделе спикеров позволяют быстро перейти к нужной карточке.
 
-| Календарь и поиск | Карточка встречи |
+| Календарь | Спикеры встречи |
 | --- | --- |
-| ![Календарь](docs/images/calendar-dark.png) | ![Карточка встречи](docs/images/meeting-details-dark.png) |
+| ![Календарь](docs/images/calendar-dark.png) | ![Спикеры встречи](docs/images/meeting-details-dark.png) |
 
-![Менеджер моделей](docs/images/models-dark.png)
+| Транскрипт с прослушиванием | Менеджер моделей |
+| --- | --- |
+| ![Транскрипт](docs/images/transcript-dark.png) | ![Менеджер моделей](docs/images/models-dark.png) |
+
+<sub>Снимки сделаны в тёмной теме на демонстрационных данных.</sub>
 
 
 ### Что нужно для работы
@@ -440,13 +444,17 @@ The application captures audio itself, while the control interface opens in a br
 
 ### What it looks like
 
-The main screen is the meeting calendar. The funnel in the corner opens search and filters, "+" creates a meeting by hand, and "● Start recording" begins recording immediately. The list on the right shows the meetings of the selected period: hover a calendar entry to highlight its card, and click to open the transcript with speakers, the summary, and the audio.
+The main screen is the meeting calendar. The funnel in the corner opens search and filters, "+" creates a meeting by hand, and "● Start recording" begins recording immediately. The list on the right shows the meetings of the selected period: hover a calendar entry to highlight its card, and click to open the transcript with speakers, the summary, and the audio. Every timed utterance has a ▶ button, and pinned pills in the speakers section jump straight to the card you need.
 
-| Calendar and search | Meeting details |
+| Calendar | Meeting speakers |
 | --- | --- |
-| ![Calendar](docs/images/calendar-dark.png) | ![Meeting details](docs/images/meeting-details-dark.png) |
+| ![Calendar](docs/images/calendar-dark.png) | ![Meeting speakers](docs/images/meeting-details-dark.png) |
 
-![LocalMeetAssist model manager](docs/images/models-dark.png)
+| Transcript with playback | Model manager |
+| --- | --- |
+| ![Transcript](docs/images/transcript-dark.png) | ![Model manager](docs/images/models-dark.png) |
+
+<sub>Screenshots use the dark theme and demonstration data.</sub>
 
 ### What you need
 
